@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Kenzora — Tekrarlanabilir live-build ISO Derleme Betiği (Faz 1)
+# Kenzora — Ubuntu live-build 3.x Tekrarlanabilir ISO Derleme Betiği
 # Lisans: GPL-3.0
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -80,7 +80,7 @@ check_dependencies() {
 
     for cmd in "${required_cmds[@]}"; do
         if command -v "$cmd" >/dev/null 2>&1; then
-            log_info "  [OK]   $cmd -> $(command -v "$cmd")"
+            log_info "  [OK]    $cmd -> $(command -v "$cmd")"
         else
             log_error "  [EKSİK] $cmd bulunamadı."
             missing=1
@@ -88,17 +88,17 @@ check_dependencies() {
     done
 
     if [[ -f /usr/share/keyrings/ubuntu-archive-keyring.gpg ]]; then
-        log_info "  [OK]   ubuntu-archive-keyring.gpg mevcut"
+        log_info "  [OK]    ubuntu-archive-keyring.gpg mevcut"
     else
         log_error "  [EKSİK] /usr/share/keyrings/ubuntu-archive-keyring.gpg bulunamadı (paket: ubuntu-keyring)."
         missing=1
     fi
 
     if [[ -e "/usr/share/debootstrap/scripts/${UBUNTU_CODENAME}" ]]; then
-        log_info "  [OK]   debootstrap betiği (${UBUNTU_CODENAME}) mevcut"
+        log_info "  [OK]    debootstrap betiği (${UBUNTU_CODENAME}) mevcut"
     else
         log_error "  [EKSİK] /usr/share/debootstrap/scripts/${UBUNTU_CODENAME} bulunamadı."
-        log_warn  "          Debian tabanlı sistemlerde: sudo ln -sf /usr/share/debootstrap/scripts/gutsy /usr/share/debootstrap/scripts/${UBUNTU_CODENAME}"
+        log_warn  "          Çözüm: sudo ln -sf /usr/share/debootstrap/scripts/gutsy /usr/share/debootstrap/scripts/${UBUNTU_CODENAME}"
         missing=1
     fi
 
@@ -106,12 +106,12 @@ check_dependencies() {
         log_error "  [EKSİK] Yapılandırma dizini bulunamadı: $CONFIG_SRC"
         missing=1
     else
-        log_info "  [OK]   Yapılandırma dizini mevcut: $CONFIG_SRC"
+        log_info "  [OK]    Yapılandırma dizini mevcut: $CONFIG_SRC"
     fi
 
     if [[ "$missing" -ne 0 ]]; then
         log_error "Eksik bağımlılıklar tespit edildi. Kurulum için:"
-        log_error "  sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring"
+        log_error "  sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring grub-pc-bin grub-efi-amd64-bin isolinux syslinux-common"
         return 1
     fi
 
@@ -132,7 +132,7 @@ prepare_build_dir() {
 }
 
 configure_live_build() {
-    log_info "live-build yapılandırılıyor (Ubuntu ${DISTRO_VERSION} ${UBUNTU_CODENAME} / ${ARCH})..."
+    log_info "live-build 3.x yapılandırılıyor (Ubuntu ${DISTRO_VERSION} ${UBUNTU_CODENAME} / ${ARCH})..."
     cd "$BUILD_DIR"
 
     lb config \
@@ -153,12 +153,12 @@ configure_live_build() {
         --iso-volume "KENZORA_2604" \
         --linux-flavours generic \
         --apt-recommends true \
-        --debian-installer none \
+        --debian-installer false \
         --firmware-binary false \
         --firmware-chroot false \
         --checksums sha256
 
-    log_info "Kenzora özel yapılandırmaları (${CONFIG_SRC}) derleme alanına kopyalanıyor..."
+    log_info "Kenzora yapılandırmaları (${CONFIG_SRC}) derleme alanına kopyalanıyor..."
     cp -a "${CONFIG_SRC}/." "${BUILD_DIR}/config/"
 
     if [[ -d "${BUILD_DIR}/config/hooks/normal" ]]; then
@@ -177,14 +177,20 @@ collect_artifacts() {
     cd "$BUILD_DIR"
 
     local built_iso=""
-    built_iso="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.iso' | head -n 1 || true)"
+    built_iso="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.hybrid.iso' | sort | head -n 1 || true)"
+    if [[ -z "$built_iso" ]]; then
+        built_iso="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.iso' | sort | head -n 1 || true)"
+    fi
 
     if [[ -z "$built_iso" || ! -f "$built_iso" ]]; then
-        log_error "Derleme sonunda .iso çıktısı bulunamadı!"
+        log_error "Derleme sonunda .hybrid.iso veya .iso çıktısı bulunamadı!"
+        ls -la "$BUILD_DIR" >&2 || true
         exit 1
     fi
 
+    log_info "Bulunan ISO kaynağı: ${built_iso}"
     mv -f "$built_iso" "$ISO_OUTPUT"
+
     (
         cd "$OUT_DIR"
         sha256sum "$ISO_FILENAME" > "${ISO_FILENAME}.sha256"
