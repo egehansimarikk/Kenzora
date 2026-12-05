@@ -111,7 +111,7 @@ check_dependencies() {
 
     if [[ "$missing" -ne 0 ]]; then
         log_error "Eksik bağımlılıklar tespit edildi. Kurulum için:"
-        log_error "  sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring grub-pc-bin grub-efi-amd64-bin isolinux syslinux-common"
+        log_error "  sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring grub-pc-bin grub-efi-amd64-bin isolinux syslinux syslinux-common syslinux-utils mtools dosfstools"
         return 1
     fi
 
@@ -156,6 +156,7 @@ configure_live_build() {
         --debian-installer false \
         --firmware-binary false \
         --firmware-chroot false \
+        --memtest none \
         --checksums sha256
 
     log_info "Kenzora yapılandırmaları (${CONFIG_SRC}) derleme alanına kopyalanıyor..."

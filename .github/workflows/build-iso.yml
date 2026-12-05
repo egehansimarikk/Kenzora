@@ -44,7 +44,11 @@ jobs:
             grub-pc-bin \
             grub-efi-amd64-bin \
             isolinux \
-            syslinux-common
+            syslinux \
+            syslinux-common \
+            syslinux-utils \
+            mtools \
+            dosfstools
 
           if [[ ! -e /usr/share/debootstrap/scripts/resolute ]]; then
             sudo ln -sf /usr/share/debootstrap/scripts/gutsy /usr/share/debootstrap/scripts/resolute
