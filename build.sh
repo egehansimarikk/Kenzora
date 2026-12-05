@@ -149,7 +149,6 @@ configure_live_build() {
         --mirror-binary-security "$MIRROR_SECURITY" \
         --binary-images iso-hybrid \
         --initramfs casper \
-        --bootloaders "grub-pc grub-efi" \
         --iso-application "${DISTRO_NAME} Linux ${DISTRO_VERSION}" \
         --iso-volume "KENZORA_2604" \
         --linux-flavours generic \
@@ -157,8 +156,7 @@ configure_live_build() {
         --debian-installer none \
         --firmware-binary false \
         --firmware-chroot false \
-        --checksums sha256 \
-        --utc-time true
+        --checksums sha256
 
     log_info "Kenzora özel yapılandırmaları (${CONFIG_SRC}) derleme alanına kopyalanıyor..."
     cp -a "${CONFIG_SRC}/." "${BUILD_DIR}/config/"
