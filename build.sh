@@ -90,7 +90,7 @@ check_dependencies() {
     if [[ -f /usr/share/keyrings/ubuntu-archive-keyring.gpg ]]; then
         log_info "  [OK]   ubuntu-archive-keyring.gpg mevcut"
     else
-        log_error "  [EKSİK] /usr/share/keyrings/ubuntu-archive-keyring.gpg bulunamadı (paket: Ubuntu'da ubuntu-keyring, Debian'da ubuntu-archive-keyring)."
+        log_error "  [EKSİK] /usr/share/keyrings/ubuntu-archive-keyring.gpg bulunamadı (paket: ubuntu-keyring)."
         missing=1
     fi
 
@@ -111,8 +111,7 @@ check_dependencies() {
 
     if [[ "$missing" -ne 0 ]]; then
         log_error "Eksik bağımlılıklar tespit edildi. Kurulum için:"
-        log_error "  Ubuntu: sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring"
-        log_error "  Debian: sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-archive-keyring"
+        log_error "  sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring"
         return 1
     fi
 

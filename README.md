@@ -21,7 +21,7 @@ Debian / Ubuntu tabanlı bir sistemde derleme öncesi şu paketlerin kurulu olma
 
 ```bash
 sudo apt update
-sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-archive-keyring
+sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring
 ```
 
 Debian tabanlı bir ana makinede `debootstrap` içinde `resolute` betiği yoksa:
