@@ -1,0 +1,10 @@
+# Kenzora — Düşük Gecikmeli PipeWire + WirePlumber Ses Altyapısı
+pipewire
+pipewire-audio
+pipewire-pulse
+pipewire-alsa
+pipewire-jack
+wireplumber
+libspa-0.2-bluetooth
+alsa-utils
+rtkit

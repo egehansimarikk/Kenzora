@@ -1,0 +1,36 @@
+---
+componentName: kenzora
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,580px
+windowPlacement: center
+
+sidebar: widget
+navigation: widget
+
+strings:
+  productName:         Kenzora 26.04
+  shortProductName:    Kenzora
+  version:             26.04 LTS
+  shortVersion:        26.04
+  versionedName:       Kenzora 26.04 LTS
+  shortVersionedName:  Kenzora 26.04
+  bootloaderEntryName: Kenzora 26.04
+  productUrl:          https://kenzora.org/
+  supportUrl:          https://kenzora.org/
+
+images:
+  productLogo:         "logo.svg"
+  productIcon:         "logo.svg"
+  productWelcome:      "logo.svg"
+
+slideshow: "show.qml"
+slideshowAPI: 2
+
+style:
+  SidebarBackground:        "#0d1117"
+  SidebarText:              "#e6edf3"
+  SidebarTextCurrent:       "#ffffff"
+  SidebarBackgroundCurrent: "#1f6feb"

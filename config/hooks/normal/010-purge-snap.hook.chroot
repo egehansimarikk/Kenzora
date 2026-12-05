@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HOOK_NAME="010-purge-snap"
+log() {
+    printf '[kenzora:%s] %s\n' "$HOOK_NAME" "$*"
+}
+
+log "snapd temizliği ve Flatpak/Flathub yapılandırması başlatılıyor..."
+
+export DEBIAN_FRONTEND=noninteractive
+
+# 1. snapd kuruluysa tamamen kaldır
+if dpkg-query -W -f='${Status}\n' snapd 2>/dev/null | grep -q "install ok installed"; then
+    log "snapd paketi tespit edildi, tamamen kaldırılıyor..."
+    apt-get purge -y snapd
+else
+    log "snapd paketi kurulu değil, temizleme atlandı."
+fi
+
+# Olası snapd artık bağımlılıklarını temizle
+apt-get autoremove --purge -y
+
+# 2. snap kalıntı dizinlerini sil
+for snap_dir in /var/cache/snapd /var/lib/snapd /snap /root/snap /etc/skel/snap; do
+    if [[ -e "$snap_dir" ]]; then
+        log "Kalıntı dizin siliniyor: $snap_dir"
+        rm -rf "$snap_dir"
+    fi
+done
+
+# 3. nosnap.pref pin dosyasının mevcut olduğunu doğrula
+NOSNAP_PREF="/etc/apt/preferences.d/nosnap.pref"
+if [[ ! -f "$NOSNAP_PREF" ]]; then
+    log "HATA: $NOSNAP_PREF bulunamadı!" >&2
+    exit 1
+fi
+log "APT snapd engelleme politikası doğrulandı ($NOSNAP_PREF)."
+
+# 4. Flathub deposunu ekle
+if command -v flatpak >/dev/null 2>&1; then
+    log "Flathub deposu sistem düzeyinde ekleniyor..."
+    flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    log "Kayıtlı Flatpak depoları:"
+    flatpak remotes --system || true
+else
+    log "UYARI: flatpak komutu bulunamadı; Flathub eklenemedi." >&2
+    exit 1
+fi
+
+log "snapd temizliği ve Flathub yapılandırması tamamlandı."

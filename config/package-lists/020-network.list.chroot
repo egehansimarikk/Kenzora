@@ -1,0 +1,8 @@
+# Kenzora — Ağ ve Bluetooth Altyapısı
+network-manager
+wpasupplicant
+iproute2
+iputils-ping
+dnsutils
+rfkill
+bluez

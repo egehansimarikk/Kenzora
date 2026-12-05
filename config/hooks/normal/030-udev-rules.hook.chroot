@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HOOK_NAME="030-udev-rules"
+log() {
+    printf '[kenzora:%s] %s\n' "$HOOK_NAME" "$*"
+}
+
+log "Çevre birimi (WebHID) ve USB DAC udev kuralları yapılandırılıyor..."
+
+# 1. Gerekli donanım erişim gruplarının mevcut olduğundan emin ol
+for grp in audio input plugdev; do
+    if ! getent group "$grp" >/dev/null 2>&1; then
+        log "Sistem grubu oluşturuluyor: $grp"
+        groupadd --system "$grp"
+    fi
+done
+
+# 2. udev kural dosyalarının varlığını ve izinlerini doğrula
+UDEV_RULES=(
+    "/etc/udev/rules.d/70-kenzora-gaming-peripherals.rules"
+    "/etc/udev/rules.d/71-kenzora-usb-audio.rules"
+)
+
+for rule in "${UDEV_RULES[@]}"; do
+    if [[ ! -f "$rule" ]]; then
+        log "HATA: Gerekli udev kural dosyası eksik: $rule" >&2
+        exit 1
+    fi
+    chmod 0644 "$rule"
+done
+log "udev kuralları ve izinleri (0644) doğrulandı."
+
+# 3. casper canlı oturum kullanıcısını (kenzora) ve varsayılan donanım gruplarını yapılandır
+cat <<'EOF' > /etc/casper.conf
+# Kenzora — casper canlı oturum yapılandırması
+export USERNAME="kenzora"
+export USERFULLNAME="Kenzora Live User"
+export HOST="kenzora"
+export BUILD_SYSTEM="Kenzora"
+EOF
+chmod 0644 /etc/casper.conf
+
+# casper 25adduser betiği yeni kullanıcı oluştururken /etc/adduser.conf içindeki EXTRA_GROUPS değerlerini uygular
+if [[ -f /etc/adduser.conf ]]; then
+    if grep -Eq '^#?EXTRA_GROUPS=' /etc/adduser.conf; then
+        sed -i -E 's|^#?EXTRA_GROUPS=.*|EXTRA_GROUPS="audio video plugdev netdev input sudo"|' /etc/adduser.conf
+    else
+        printf '\nEXTRA_GROUPS="audio video plugdev netdev input sudo"\n' >> /etc/adduser.conf
+    fi
+
+    if grep -Eq '^#?ADD_EXTRA_GROUPS=' /etc/adduser.conf; then
+        sed -i -E 's|^#?ADD_EXTRA_GROUPS=.*|ADD_EXTRA_GROUPS=1|' /etc/adduser.conf
+    else
+        printf 'ADD_EXTRA_GROUPS=1\n' >> /etc/adduser.conf
+    fi
+fi
+log "casper canlı kullanıcı (/etc/casper.conf) ve varsayılan gruplar (audio, video, plugdev, netdev, input, sudo) tanımlandı."
+
+log "udev kuralları yapılandırması tamamlandı."

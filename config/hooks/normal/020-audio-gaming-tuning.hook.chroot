@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HOOK_NAME="020-audio-gaming-tuning"
+log() {
+    printf '[kenzora:%s] %s\n' "$HOOK_NAME" "$*"
+}
+
+log "PipeWire, WirePlumber ve oyun/ağ yapılandırması doğrulanıyor..."
+
+# 1. Yapılandırma dosyalarının varlığını ve izinlerini doğrula
+REQUIRED_FILES=(
+    "/etc/pipewire/pipewire.conf.d/10-kenzora-audio.conf"
+    "/etc/wireplumber/wireplumber.conf.d/50-kenzora-usb-dac.conf"
+    "/etc/security/limits.d/99-kenzora-audio.conf"
+    "/etc/sysctl.d/99-kenzora-gaming.conf"
+)
+
+for cfg in "${REQUIRED_FILES[@]}"; do
+    if [[ ! -f "$cfg" ]]; then
+        log "HATA: Gerekli yapılandırma dosyası eksik: $cfg" >&2
+        exit 1
+    fi
+    chmod 0644 "$cfg"
+done
+log "Tüm ses ve sysctl yapılandırma dosyaları doğrulandı."
+
+# 2. PipeWire ve WirePlumber kullanıcı servislerini global olarak etkinleştir
+if command -v systemctl >/dev/null 2>&1; then
+    for unit in pipewire.socket pipewire-pulse.socket wireplumber.service; do
+        log "Kullanıcı birimi etkinleştiriliyor (global): $unit"
+        systemctl --global enable "$unit" || log "UYARI: $unit etkinleştirilemedi (chroot içinde zaten etkin olabilir)."
+    done
+
+    for sys_unit in rtkit-daemon.service NetworkManager.service; do
+        if systemctl list-unit-files "$sys_unit" >/dev/null 2>&1; then
+            log "Sistem servisi etkinleştiriliyor: $sys_unit"
+            systemctl enable "$sys_unit" || true
+        fi
+    done
+fi
+
+# 3. tcp_bbr çekirdek modülünün boot sırasında yüklenmesini sağla
+mkdir -p /etc/modules-load.d
+cat <<'EOF' > /etc/modules-load.d/kenzora-network.conf
+# Kenzora — TCP BBR tıkanıklık kontrolü için çekirdek modülü
+tcp_bbr
+EOF
+chmod 0644 /etc/modules-load.d/kenzora-network.conf
+
+log "Ses ve oyun/ağ iyileştirmeleri tamamlandı."

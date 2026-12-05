@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HOOK_NAME="040-light-debloat"
+log() {
+    printf '[kenzora:%s] %s\n' "$HOOK_NAME" "$*"
+}
+
+export DEBIAN_FRONTEND=noninteractive
+
+log "Hafif sadeleştirme, SDDM ve Discover/Flathub doğrulaması başlatılıyor..."
+
+# 1. KDE çekirdek bileşenlerini olası metapaket etkilerinden korumak için elle kurulu olarak işaretle
+PROTECTED_PKGS=(
+    plasma-desktop
+    sddm
+    plasma-discover
+    plasma-discover-backend-flatpak
+    konsole
+    dolphin
+)
+
+for pkg in "${PROTECTED_PKGS[@]}"; do
+    if dpkg-query -W -f='${Status}\n' "$pkg" 2>/dev/null | grep -q "install ok installed"; then
+        apt-mark manual "$pkg" >/dev/null 2>&1 || true
+    fi
+done
+
+# 2. Yalnızca snapd kalıntıları ve ağır gereksiz varsayılanları (thunderbird*) temizle
+PURGE_TARGETS=()
+
+for pkg in snapd plasma-discover-backend-snap; do
+    if dpkg-query -W -f='${Status}\n' "$pkg" 2>/dev/null | grep -q "install ok installed"; then
+        PURGE_TARGETS+=("$pkg")
+    fi
+done
+
+# thunderbird* eşleşen kurulu paketleri topla
+while IFS= read -r tb_pkg; do
+    if [[ -n "$tb_pkg" ]]; then
+        PURGE_TARGETS+=("$tb_pkg")
+    fi
+done < <(dpkg-query -W -f='${Package}\t${Status}\n' 'thunderbird*' 2>/dev/null | awk '/install ok installed/ {print $1}' || true)
+
+if [[ "${#PURGE_TARGETS[@]}" -gt 0 ]]; then
+    log "Temizlenecek paketler: ${PURGE_TARGETS[*]}"
+    apt-get purge -y "${PURGE_TARGETS[@]}"
+else
+    log "snapd, plasma-discover-backend-snap veya thunderbird paketi bulunmadı; temizlik atlandı."
+fi
+
+# 3. SDDM'i varsayılan display manager olarak doğrula ve etkinleştir
+if [[ ! -x /usr/bin/sddm ]]; then
+    log "HATA: /usr/bin/sddm bulunamadı! kubuntu-desktop kurulumunu kontrol edin." >&2
+    exit 1
+fi
+
+mkdir -p /etc/X11
+printf '/usr/bin/sddm\n' > /etc/X11/default-display-manager
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable sddm.service || true
+    ln -sf /lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service 2>/dev/null || \
+        ln -sf /usr/lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service 2>/dev/null || true
+fi
+log "SDDM varsayılan görüntü yöneticisi (display-manager.service) olarak doğrulandı."
+
+# 4. Discover Flatpak arka ucunu ve Flathub deposunu doğrula
+if ! dpkg-query -W -f='${Status}\n' plasma-discover-backend-flatpak 2>/dev/null | grep -q "install ok installed"; then
+    log "HATA: plasma-discover-backend-flatpak kurulu değil!" >&2
+    exit 1
+fi
+
+if ! command -v flatpak >/dev/null 2>&1; then
+    log "HATA: flatpak komutu bulunamadı!" >&2
+    exit 1
+fi
+
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+if ! flatpak remotes --system --columns=name | grep -qx "flathub"; then
+    log "HATA: Flathub deposu sistem düzeyinde doğrulanamadı!" >&2
+    exit 1
+fi
+log "Discover Flatpak arka ucu ve Flathub deposu doğrulandı."
+
+log "Hafif sadeleştirme ve masaüstü doğrulaması tamamlandı."

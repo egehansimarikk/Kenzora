@@ -1,0 +1,85 @@
+// Kenzora 26.04 — Minimal Plymouth Açılış Teması (Ubuntu/Kubuntu logosu içermez)
+
+// Koyu nötr arka plan (#0d1117)
+Window.SetBackgroundTopColor(0.051, 0.067, 0.090);
+Window.SetBackgroundBottomColor(0.051, 0.067, 0.090);
+
+screen_width  = Window.GetWidth();
+screen_height = Window.GetHeight();
+
+// Ana başlık: KENZORA 26.04
+title_image  = Image.Text("KENZORA 26.04", 0.92, 0.94, 0.98, 1.0, "Sans Bold 28");
+title_sprite = Sprite(title_image);
+title_sprite.SetX(screen_width / 2 - title_image.GetWidth() / 2);
+title_sprite.SetY(screen_height / 2 - title_image.GetHeight() / 2 - 24);
+title_sprite.SetZ(10);
+
+// Minimal hareketli nokta yükleme göstergesi
+dot_count = 5;
+dot_spacing = 18;
+dot_total_w = (dot_count - 1) * dot_spacing;
+dot_y = screen_height / 2 + 28;
+
+for (i = 0; i < dot_count; i++) {
+    dots[i].img_dim    = Image.Text("•", 0.25, 0.30, 0.38, 1.0, "Sans 18");
+    dots[i].img_bright = Image.Text("•", 0.38, 0.68, 0.98, 1.0, "Sans 18");
+    dots[i].sprite     = Sprite(dots[i].img_dim);
+    dots[i].sprite.SetX(screen_width / 2 - dot_total_w / 2 + i * dot_spacing - dots[i].img_dim.GetWidth() / 2);
+    dots[i].sprite.SetY(dot_y);
+    dots[i].sprite.SetZ(10);
+}
+
+tick = 0;
+fun refresh_callback() {
+    tick++;
+    active = Math.Int(tick / 10) % dot_count;
+    for (i = 0; i < dot_count; i++) {
+        if (i == active) {
+            dots[i].sprite.SetImage(dots[i].img_bright);
+        } else {
+            dots[i].sprite.SetImage(dots[i].img_dim);
+        }
+    }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+// Durum mesajı alanı
+message_sprite = Sprite();
+message_sprite.SetZ(15);
+
+fun message_callback(text) {
+    msg_img = Image.Text(text, 0.72, 0.76, 0.84, 1.0, "Sans 11");
+    message_sprite.SetImage(msg_img);
+    message_sprite.SetX(screen_width / 2 - msg_img.GetWidth() / 2);
+    message_sprite.SetY(screen_height - 56);
+}
+Plymouth.SetMessageFunction(message_callback);
+
+// Şifreli disk (LUKS) parola istemi desteği
+prompt_sprite = Sprite();
+prompt_sprite.SetZ(20);
+bullet_sprite = Sprite();
+bullet_sprite.SetZ(20);
+
+fun display_password_callback(prompt, bullets) {
+    p_img = Image.Text(prompt, 0.90, 0.92, 0.96, 1.0, "Sans 12");
+    prompt_sprite.SetImage(p_img);
+    prompt_sprite.SetX(screen_width / 2 - p_img.GetWidth() / 2);
+    prompt_sprite.SetY(screen_height / 2 + 74);
+
+    b_str = "";
+    for (i = 0; i < bullets; i++) {
+        b_str += "*";
+    }
+    b_img = Image.Text(b_str, 0.38, 0.68, 0.98, 1.0, "Sans Bold 14");
+    bullet_sprite.SetImage(b_img);
+    bullet_sprite.SetX(screen_width / 2 - b_img.GetWidth() / 2);
+    bullet_sprite.SetY(screen_height / 2 + 102);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    prompt_sprite.SetOpacity(0);
+    bullet_sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);

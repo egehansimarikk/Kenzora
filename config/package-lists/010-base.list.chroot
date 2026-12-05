@@ -1,0 +1,26 @@
+# Kenzora — Temel Sistem, Çekirdek ve Canlı Ortam Paketleri
+linux-image-generic
+systemd-sysv
+casper
+
+# Temel sistem araçları ve güvenlik
+sudo
+locales
+dbus
+dbus-user-session
+ca-certificates
+curl
+gnupg
+udev
+usbutils
+pciutils
+bash-completion
+nano
+htop
+
+# Donanım firmware desteği
+linux-firmware
+firmware-sof-signed
+
+# Snap yerine Flatpak altyapısı
+flatpak

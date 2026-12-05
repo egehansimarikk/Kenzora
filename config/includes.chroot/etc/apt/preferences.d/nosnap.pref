@@ -1,0 +1,12 @@
+# Kenzora politikası: snapd ve snap bağımlı paketlerin kurulumunu kalıcı olarak engelle
+Package: snapd
+Pin: release a=*
+Pin-Priority: -10
+
+Package: thunderbird
+Pin: release a=*
+Pin-Priority: -10
+
+Package: plasma-discover-backend-snap
+Pin: release a=*
+Pin-Priority: -10

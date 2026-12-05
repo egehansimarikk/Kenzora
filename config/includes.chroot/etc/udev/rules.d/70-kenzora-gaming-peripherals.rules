@@ -1,0 +1,53 @@
+# Kenzora — Oyuncu Çevre Birimleri ve WebHID (hidraw / USB) Erişim Kuralları
+# Tarayıcı tabanlı yapılandırma (VIA, Wootility, WebHID fare/klavye araçları) ve oyun kolları için
+
+# Wooting Klavyeler (Wootility WebHID)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="03eb", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="31e3", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="31e3", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# Keychron / QMK / VIA Klavyeler
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3434", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="feed", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="cb10", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# Logitech (G Pro / Superlight / Lightspeed alıcılar)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# Razer
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# SteelSeries
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1038", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# Corsair
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1b1c", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# HyperX (Kingston / HP)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0951", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="03f0", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# Glorious / Pulsar / Lamzu / Endgame Gear / Ninjutso / WLMouse (yaygın Nordic/Compx/Sinowealth HID)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="258a", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3710", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3367", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1915", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# ATK / VXE / VGN ve FGG / Madlions (WebHID fare & klavye kontrolcüleri)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="373b", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="3554", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1ea7", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1ea7", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="248a", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="248a", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# Zowie / BenQ
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04a5", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# Oyun Kolları (Sony DualShock/DualSense, Valve, Microsoft Xbox, 8BitDo)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="054c", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="28de", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="045e", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="2dc8", MODE="0660", GROUP="plugdev", TAG+="uaccess"

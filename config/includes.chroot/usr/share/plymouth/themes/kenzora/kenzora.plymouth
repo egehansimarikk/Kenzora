@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Kenzora
+Description=Kenzora 26.04 minimal açılış görünümü
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/kenzora
+ScriptFile=/usr/share/plymouth/themes/kenzora/kenzora.script

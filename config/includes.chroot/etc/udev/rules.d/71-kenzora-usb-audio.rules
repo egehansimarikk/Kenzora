@@ -1,0 +1,12 @@
+# Kenzora — Harici USB DAC, Amfi ve Ses Kartları için udev Kuralları
+# USB Audio Class (bInterfaceClass == 01) cihazlarına kullanıcı erişimi verir
+# ve ses kesilmesi/tık sesi oluşmaması için USB autosuspend özelliğini kapatır.
+
+ACTION=="add|change", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="01", \
+    TEST=="../power/control", ATTR{../power/control}="on"
+
+ACTION=="add|change", SUBSYSTEM=="usb", ATTR{bDeviceClass}=="01", \
+    TEST=="power/control", ATTR{power/control}="on", \
+    MODE="0660", GROUP="audio", TAG+="uaccess"
+
+SUBSYSTEM=="sound", GROUP="audio", MODE="0660", TAG+="uaccess"

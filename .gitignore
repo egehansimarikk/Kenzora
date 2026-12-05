@@ -1,0 +1,14 @@
+# live-build çalışma alanı ve derleme çıktıları
+build/
+out/
+
+# ISO ve özet dosyaları
+*.iso
+*.iso.sha256
+*.img
+*.log
+
+# Editör ve sistem artıkları
+.DS_Store
+*.swp
+*~

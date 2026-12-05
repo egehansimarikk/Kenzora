@@ -1,0 +1,8 @@
+# Kenzora — Varsayılan Masaüstü Ortamı (KDE Plasma / Kubuntu Desktop)
+kubuntu-desktop
+plasma-discover-backend-flatpak
+
+# Kenzora Plymouth açılış görünümü motoru ve metin çizim eklentisi
+plymouth
+plymouth-themes
+plymouth-label
