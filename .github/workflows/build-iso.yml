@@ -41,12 +41,9 @@ jobs:
             xorriso \
             squashfs-tools \
             ubuntu-keyring \
+            grub-common \
             grub-pc-bin \
             grub-efi-amd64-bin \
-            isolinux \
-            syslinux \
-            syslinux-common \
-            syslinux-utils \
             mtools \
             dosfstools
 

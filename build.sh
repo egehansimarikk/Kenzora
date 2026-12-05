@@ -74,7 +74,7 @@ parse_args() {
 
 check_dependencies() {
     local missing=0
-    local required_cmds=(lb debootstrap xorriso mksquashfs)
+    local required_cmds=(lb debootstrap xorriso mksquashfs grub-mkrescue)
 
     log_info "Derleme ortamı bağımlılıkları kontrol ediliyor..."
 
@@ -111,7 +111,7 @@ check_dependencies() {
 
     if [[ "$missing" -ne 0 ]]; then
         log_error "Eksik bağımlılıklar tespit edildi. Kurulum için:"
-        log_error "  sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring grub-pc-bin grub-efi-amd64-bin isolinux syslinux syslinux-common syslinux-utils mtools dosfstools"
+        log_error "  sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring grub-common grub-pc-bin grub-efi-amd64-bin mtools dosfstools"
         return 1
     fi
 
@@ -147,17 +147,16 @@ configure_live_build() {
         --mirror-chroot-security "$MIRROR_SECURITY" \
         --mirror-binary "$MIRROR_MAIN" \
         --mirror-binary-security "$MIRROR_SECURITY" \
-        --binary-images iso-hybrid \
+        --binary-images none \
+        --bootloader none \
         --initramfs casper \
-        --iso-application "${DISTRO_NAME} Linux ${DISTRO_VERSION}" \
-        --iso-volume "KENZORA_2604" \
         --linux-flavours generic \
         --apt-recommends true \
         --debian-installer false \
         --firmware-binary false \
         --firmware-chroot false \
         --memtest none \
-        --checksums sha256
+        --checksums none
 
     log_info "Kenzora yapılandırmaları (${CONFIG_SRC}) derleme alanına kopyalanıyor..."
     cp -a "${CONFIG_SRC}/." "${BUILD_DIR}/config/"
@@ -173,24 +172,85 @@ run_live_build() {
     lb build
 }
 
-collect_artifacts() {
-    log_info "Üretilen ISO dosyası toplanıyor..."
-    cd "$BUILD_DIR"
+build_hybrid_iso() {
+    log_info "BIOS + UEFI hibrit ISO oluşturuluyor (grub-mkrescue / xorriso)..."
+    local binary_dir="${BUILD_DIR}/binary"
+    local casper_dir="${binary_dir}/casper"
 
-    local built_iso=""
-    built_iso="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.hybrid.iso' | sort | head -n 1 || true)"
-    if [[ -z "$built_iso" ]]; then
-        built_iso="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.iso' | sort | head -n 1 || true)"
-    fi
-
-    if [[ -z "$built_iso" || ! -f "$built_iso" ]]; then
-        log_error "Derleme sonunda .hybrid.iso veya .iso çıktısı bulunamadı!"
-        ls -la "$BUILD_DIR" >&2 || true
+    if [[ ! -f "${casper_dir}/filesystem.squashfs" ]]; then
+        log_error "SquashFS kök dosya sistemi bulunamadı: ${casper_dir}/filesystem.squashfs"
+        ls -la "$binary_dir" "$casper_dir" >&2 || true
         exit 1
     fi
 
-    log_info "Bulunan ISO kaynağı: ${built_iso}"
-    mv -f "$built_iso" "$ISO_OUTPUT"
+    local kernel_path=""
+    local initrd_path=""
+    kernel_path="$(find "$casper_dir" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail -n 1 || true)"
+    initrd_path="$(find "$casper_dir" -maxdepth 1 -type f -name 'initrd.img-*' | sort -V | tail -n 1 || true)"
+
+    if [[ -z "$kernel_path" || -z "$initrd_path" ]]; then
+        log_error "Casper dizininde çekirdek (vmlinuz-*) veya initrd (initrd.img-*) bulunamadı!"
+        ls -la "$casper_dir" >&2 || true
+        exit 1
+    fi
+
+    local kernel_name
+    local initrd_name
+    kernel_name="$(basename "$kernel_path")"
+    initrd_name="$(basename "$initrd_path")"
+    log_info "Kullanılan çekirdek: /casper/${kernel_name}"
+    log_info "Kullanılan initrd:   /casper/${initrd_name}"
+
+    mkdir -p "${binary_dir}/.disk" "${binary_dir}/boot/grub"
+    printf '%s %s (%s) - %s\n' "$DISTRO_NAME" "$DISTRO_VERSION" "$UBUNTU_CODENAME" "$ARCH" > "${binary_dir}/.disk/info"
+    touch "${binary_dir}/.disk/base_installable"
+    printf 'full_cd/single\n' > "${binary_dir}/.disk/cd_type"
+
+    cat > "${binary_dir}/boot/grub/grub.cfg" <<EOF
+set default="0"
+set timeout=5
+
+if loadfont unicode ; then
+  set gfxmode=auto
+  insmod all_video
+  insmod gfxterm
+  terminal_output gfxterm
+fi
+
+set menu_color_normal=white/black
+set menu_color_highlight=black/light-gray
+
+menuentry "Try or Install ${DISTRO_NAME} ${DISTRO_VERSION}" {
+    set gfxpayload=keep
+    linux /casper/${kernel_name} boot=casper quiet splash ---
+    initrd /casper/${initrd_name}
+}
+
+menuentry "${DISTRO_NAME} ${DISTRO_VERSION} (Safe Graphics)" {
+    set gfxpayload=keep
+    linux /casper/${kernel_name} boot=casper nomodeset ---
+    initrd /casper/${initrd_name}
+}
+
+if [ "\${grub_platform}" = "efi" ]; then
+    menuentry "UEFI Firmware Settings" {
+        fwsetup
+    }
+fi
+EOF
+
+    rm -f "$ISO_OUTPUT"
+    grub-mkrescue \
+        -o "$ISO_OUTPUT" \
+        "$binary_dir" \
+        -- \
+        -V "KENZORA_2604" \
+        -A "${DISTRO_NAME} Linux ${DISTRO_VERSION}"
+
+    if [[ ! -f "$ISO_OUTPUT" ]]; then
+        log_error "grub-mkrescue ISO çıktısını oluşturamadı: ${ISO_OUTPUT}"
+        exit 1
+    fi
 
     (
         cd "$OUT_DIR"
@@ -222,7 +282,7 @@ main() {
     prepare_build_dir
     configure_live_build
     run_live_build
-    collect_artifacts
+    build_hybrid_iso
 
     log_info "=== Derleme başarıyla tamamlandı ==="
 }
