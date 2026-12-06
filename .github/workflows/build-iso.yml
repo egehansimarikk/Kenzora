@@ -25,7 +25,7 @@ jobs:
             /usr/share/dotnet \
             /usr/local/lib/android \
             /opt/ghc \
-            /opt/hostedtoolcache/CodeQL \
+            /opt/hostedtoolcache \
             /usr/local/share/boost
           sudo docker image prune --all --force || true
           sudo apt-get clean

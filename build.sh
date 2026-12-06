@@ -329,17 +329,22 @@ EOF
     done
 
     local kdir kver built_count=0
-    local overlay_mod initrd_path initrd_list
+    local overlay_mod initrd_path initrd_list builtin_file config_file req_mod req_cfg
     for kdir in "${CHROOT_DIR}/lib/modules/"*; do
         [[ -d "$kdir" ]] || continue
         kver="$(basename "$kdir")"
+        builtin_file="${kdir}/modules.builtin"
+        config_file="${CHROOT_DIR}/boot/config-${kver}"
 
         overlay_mod="$(find "$kdir" -type f -name 'overlay.ko*' | head -n 1 || true)"
-        if [[ -z "$overlay_mod" ]]; then
-            log_error "Çekirdek ${kver} içinde overlay.ko* modülü bulunamadı (${kdir})!"
+        if [[ -n "$overlay_mod" ]]; then
+            log_info "  [OK] Çekirdek ${kver} overlay modülü mevcut: ${overlay_mod#"${CHROOT_DIR}"}"
+        elif [[ -f "$builtin_file" ]] && grep -Eq '(^|/)overlay\.ko$' "$builtin_file"; then
+            log_info "  [OK] Çekirdek ${kver} overlay desteği yerleşik (modules.builtin)."
+        else
+            log_error "Çekirdek ${kver} içinde overlay.ko* modülü veya yerleşik desteği bulunamadı (${kdir})!"
             exit 1
         fi
-        log_info "  [OK] Çekirdek ${kver} overlay modülü mevcut: ${overlay_mod#"${CHROOT_DIR}"}"
 
         log_info "  -> depmod -a ${kver} çalıştırılıyor..."
         run_in_chroot depmod -a "$kver"
@@ -355,28 +360,40 @@ EOF
             exit 1
         fi
 
-        log_info "  -> lsinitramfs ile ${initrd_path} içeriği doğrulanıyor..."
+        log_info "  -> lsinitramfs ve modules.builtin ile ${initrd_path} içeriği doğrulanıyor..."
         initrd_list="$(run_in_chroot lsinitramfs "$initrd_path")"
 
-        if ! grep -Eq 'overlay\.ko(\.(zst|xz|gz))?$' <<< "$initrd_list"; then
-            log_error "KRİTİK HATA: ${initrd_path} içinde overlay.ko* modülü bulunamadı!"
+        for req_mod in overlay squashfs isofs loop; do
+            case "$req_mod" in
+                overlay)  req_cfg="CONFIG_OVERLAY_FS=y" ;;
+                squashfs) req_cfg="CONFIG_SQUASHFS=y" ;;
+                isofs)    req_cfg="CONFIG_ISO9660_FS=y" ;;
+                loop)     req_cfg="CONFIG_BLK_DEV_LOOP=y" ;;
+            esac
+
+            if grep -Eq "(^|/)${req_mod}\.ko(\.(zst|xz|gz))?$" <<< "$initrd_list"; then
+                log_info "  [OK] ${req_mod}: initrd içinde yüklenebilir modül olarak doğrulandı."
+            elif [[ -f "$builtin_file" ]] && grep -Eq "(^|/)${req_mod}\.ko$" "$builtin_file"; then
+                log_info "  [OK] ${req_mod}: çekirdekte yerleşik (modules.builtin) olarak doğrulandı."
+            elif [[ -f "$config_file" ]] && grep -Fxq "$req_cfg" "$config_file"; then
+                log_info "  [OK] ${req_mod}: çekirdekte yerleşik (${req_cfg}) olarak doğrulandı."
+            else
+                log_error "KRİTİK HATA: ${initrd_path} içinde ${req_mod}.ko* bulunamadı ve çekirdekte yerleşik değil!"
+                exit 1
+            fi
+        done
+
+        if ! grep -Eq '(^|/)scripts/casper$' <<< "$initrd_list"; then
+            log_error "KRİTİK HATA: ${initrd_path} içinde casper betiği (scripts/casper) bulunamadı!"
             exit 1
         fi
-        if ! grep -Eq 'squashfs\.ko(\.(zst|xz|gz))?$' <<< "$initrd_list"; then
-            log_error "KRİTİK HATA: ${initrd_path} içinde squashfs.ko* modülü bulunamadı!"
-            exit 1
-        fi
-        if ! grep -Eq 'scripts/casper$' <<< "$initrd_list"; then
-            log_error "KRİTİK HATA: ${initrd_path} içinde casper betiği bulunamadı!"
-            exit 1
-        fi
-        if ! grep -Eq 'modules\.dep$' <<< "$initrd_list"; then
+        if ! grep -Eq '(^|/)modules\.dep$' <<< "$initrd_list"; then
             log_error "KRİTİK HATA: ${initrd_path} içinde modules.dep bulunamadı!"
             exit 1
         fi
 
         log_info "  [OK] Initrd doğrulandı (${kver}):"
-        grep -E '(overlay|squashfs|isofs|loop)\.ko(\.(zst|xz|gz))?$|scripts/casper$|sbin/modprobe$' <<< "$initrd_list" | sed 's/^/        /' || true
+        { grep -E '(^|/)(overlay|squashfs|isofs|loop)\.ko(\.(zst|xz|gz))?$|(^|/)scripts/casper$|(^|/)modules\.(dep|builtin)$|(^|/)sbin/modprobe$' <<< "$initrd_list" || true; } | sed 's/^/        /'
         built_count=$((built_count + 1))
     done
 
