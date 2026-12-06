@@ -6,16 +6,16 @@ log() {
     printf '[kenzora:%s] %s\n' "$HOOK_NAME" "$*"
 }
 
-log "Kenzora 26.04 marka kimliği (os-release, lsb-release, issue, GRUB, Plymouth) uygulanıyor..."
+log "Kenzora 24.04 LTS marka kimliği (os-release, lsb-release, issue, GRUB, Plymouth) uygulanıyor..."
 
 # 1. /usr/lib/os-release ve /etc/os-release kimliği
 cat <<'EOF' > /usr/lib/os-release
 NAME="Kenzora"
-PRETTY_NAME="Kenzora 26.04"
-VERSION="26.04 LTS (Resolute)"
-VERSION_ID="26.04"
-VERSION_CODENAME=resolute
-UBUNTU_CODENAME=resolute
+PRETTY_NAME="Kenzora 24.04 LTS"
+VERSION="24.04 LTS (Noble)"
+VERSION_ID="24.04"
+VERSION_CODENAME=noble
+UBUNTU_CODENAME=noble
 ID=kenzora
 ID_LIKE="ubuntu debian"
 HOME_URL="https://kenzora.org/"
@@ -29,16 +29,16 @@ log "/usr/lib/os-release ve /etc/os-release güncellendi."
 # 2. /etc/lsb-release kimliği
 cat <<'EOF' > /etc/lsb-release
 DISTRIB_ID=Kenzora
-DISTRIB_RELEASE=26.04
-DISTRIB_CODENAME=resolute
-DISTRIB_DESCRIPTION="Kenzora 26.04"
+DISTRIB_RELEASE=24.04
+DISTRIB_CODENAME=noble
+DISTRIB_DESCRIPTION="Kenzora 24.04 LTS"
 EOF
 chmod 0644 /etc/lsb-release
 log "/etc/lsb-release güncellendi."
 
 # 3. /etc/issue ve /etc/issue.net metinleri
-printf 'Kenzora 26.04 \\n \\l\n\n' > /etc/issue
-printf 'Kenzora 26.04\n' > /etc/issue.net
+printf 'Kenzora 24.04 LTS \\n \\l\n\n' > /etc/issue
+printf 'Kenzora 24.04 LTS\n' > /etc/issue.net
 chmod 0644 /etc/issue /etc/issue.net
 log "/etc/issue ve /etc/issue.net güncellendi."
 

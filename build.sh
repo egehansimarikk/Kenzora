@@ -11,8 +11,8 @@ OUT_DIR="${SCRIPT_DIR}/out"
 
 DISTRO_NAME="Kenzora"
 DISTRO_ID="kenzora"
-DISTRO_VERSION="26.04"
-UBUNTU_CODENAME="resolute"
+DISTRO_VERSION="24.04"
+UBUNTU_CODENAME="noble"
 ARCH="amd64"
 ISO_FILENAME="${DISTRO_ID}-${DISTRO_VERSION}-${ARCH}.iso"
 ISO_OUTPUT="${OUT_DIR}/${ISO_FILENAME}"
@@ -74,7 +74,7 @@ parse_args() {
 
 check_dependencies() {
     local missing=0
-    local required_cmds=(lb debootstrap xorriso mksquashfs grub-mkrescue)
+    local required_cmds=(lb debootstrap xorriso mksquashfs grub-mkrescue mformat)
 
     log_info "Derleme ortamı bağımlılıkları kontrol ediliyor..."
 
@@ -220,13 +220,13 @@ fi
 set menu_color_normal=white/black
 set menu_color_highlight=black/light-gray
 
-menuentry "Try or Install ${DISTRO_NAME} ${DISTRO_VERSION}" {
+menuentry "Try or Install ${DISTRO_NAME} ${DISTRO_VERSION} LTS" {
     set gfxpayload=keep
     linux /casper/${kernel_name} boot=casper quiet splash ---
     initrd /casper/${initrd_name}
 }
 
-menuentry "${DISTRO_NAME} ${DISTRO_VERSION} (Safe Graphics)" {
+menuentry "${DISTRO_NAME} ${DISTRO_VERSION} LTS (Safe Graphics)" {
     set gfxpayload=keep
     linux /casper/${kernel_name} boot=casper nomodeset ---
     initrd /casper/${initrd_name}
@@ -244,8 +244,8 @@ EOF
         -o "$ISO_OUTPUT" \
         "$binary_dir" \
         -- \
-        -V "KENZORA_2604" \
-        -A "${DISTRO_NAME} Linux ${DISTRO_VERSION}"
+        -volid "KENZORA_2404" \
+        -application_id "${DISTRO_NAME} Linux ${DISTRO_VERSION} LTS"
 
     if [[ ! -f "$ISO_OUTPUT" ]]; then
         log_error "grub-mkrescue ISO çıktısını oluşturamadı: ${ISO_OUTPUT}"

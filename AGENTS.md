@@ -2,7 +2,7 @@
 
 - **Proje Adı:** Kenzora (Sistem ID: `kenzora`)
 - **Lisans:** GNU General Public License v3.0 (`GPL-3.0`)
-- **Taban ve Masaüstü:** Ubuntu 26.04 LTS (`resolute`), klasik değiştirilebilir (mutable) `.deb` / `apt` mimarisi ve varsayılan masaüstü olarak **`kubuntu-desktop`**.
+- **Taban ve Masaüstü:** Ubuntu 24.04 LTS (`noble`), klasik değiştirilebilir (mutable) `.deb` / `apt` mimarisi ve varsayılan masaüstü olarak **`kubuntu-desktop`**.
 - **Kesin Yasaklar:** Kenzora tamamen bağımsız bir dağıtımdır. Kōon OS'ten hiçbir paket, servis, yapılandırma, `koon-*` ön ekli araç veya Fedora / Atomic / `bootc` / `rpm-ostree` mantığı bu repoya taşınmayacaktır.
 - **Paket ve Sadeleştirme Politikası:**
   - `snapd` sistemde kesinlikle bulunmayacak ve `/etc/apt/preferences.d/nosnap.pref` (`Pin-Priority: -10`) ile kurulması kalıcı olarak engellenecektir.

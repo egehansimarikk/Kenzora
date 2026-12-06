@@ -11,13 +11,13 @@ sidebar: widget
 navigation: widget
 
 strings:
-  productName:         Kenzora 26.04
+  productName:         Kenzora 24.04 LTS
   shortProductName:    Kenzora
-  version:             26.04 LTS
-  shortVersion:        26.04
-  versionedName:       Kenzora 26.04 LTS
-  shortVersionedName:  Kenzora 26.04
-  bootloaderEntryName: Kenzora 26.04
+  version:             24.04 LTS
+  shortVersion:        24.04
+  versionedName:       Kenzora 24.04 LTS
+  shortVersionedName:  Kenzora 24.04
+  bootloaderEntryName: Kenzora 24.04 LTS
   productUrl:          https://kenzora.org/
   supportUrl:          https://kenzora.org/
 

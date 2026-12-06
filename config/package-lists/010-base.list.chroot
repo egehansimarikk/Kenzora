@@ -10,6 +10,7 @@ dbus
 dbus-user-session
 ca-certificates
 curl
+git
 gnupg
 udev
 usbutils

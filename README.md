@@ -1,11 +1,11 @@
 <div align="center">
 
-# Kenzora 26.04
+# Kenzora 24.04 LTS
 
-**Lightweight, Snap-Free & Low-Latency KDE Plasma Linux Distribution based on Ubuntu 26.04 LTS**
+**Lightweight, Snap-Free & Low-Latency KDE Plasma Linux Distribution based on Ubuntu 24.04 LTS**
 
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-1f6feb?style=for-the-badge)](LICENSE)
-[![Base: Ubuntu 26.04 LTS](https://img.shields.io/badge/Base-Ubuntu%2026.04%20LTS-E95420?style=for-the-badge)](https://ubuntu.com/)
+[![Base: Ubuntu 24.04 LTS](https://img.shields.io/badge/Base-Ubuntu%2024.04%20LTS-E95420?style=for-the-badge)](https://ubuntu.com/)
 [![Desktop: KDE Plasma](https://img.shields.io/badge/Desktop-KDE%20Plasma-1D99F3?style=for-the-badge)](https://kde.org/plasma-desktop/)
 
 [English](#english) | [Türkçe](#türkçe)
@@ -18,7 +18,7 @@
 
 ### Overview
 
-**Kenzora** is an independent, clean, and performance-focused desktop Linux distribution built on **Ubuntu 26.04 LTS (`resolute`)** with the classic mutable `.deb` / `apt` architecture and **KDE Plasma** (`kubuntu-desktop`).
+**Kenzora** is an independent, clean, and performance-focused desktop Linux distribution built on **Ubuntu 24.04 LTS (`noble`)** with the classic mutable `.deb` / `apt` architecture and **KDE Plasma** (`kubuntu-desktop`).
 
 Designed for users who want the hardware support and stability of Ubuntu LTS without `snapd` overhead, Kenzora delivers a snap-free experience paired with **Flatpak (Flathub)**, out-of-the-box high-resolution **PipeWire** audio tuning, and low-latency gaming and peripheral defaults.
 
@@ -35,21 +35,21 @@ Designed for users who want the hardware support and stability of Ubuntu LTS wit
   - Pre-tuned `sysctl` defaults: `vm.max_map_count = 2147483642`, `vm.swappiness = 10`, `kernel.split_lock_mitigate = 0`, `net.core.default_qdisc = fq`, and `net.ipv4.tcp_congestion_control = bbr`.
   - Plug-and-play **WebHID (`hidraw` / USB)** `udev` rules for popular gaming mice, keyboards, and controllers (Wooting, Keychron, QMK/VIA, Logitech, Razer, SteelSeries, Corsair, HyperX, ATK/VXE, FGG/Madlions, Zowie, Sony DualSense, Xbox, 8BitDo, and more).
 - **Live Desktop & Calamares Installer**
-  - Boots directly into a clean **KDE Plasma** live desktop with a custom **Kenzora 26.04** Plymouth boot screen.
+  - Boots directly into a clean **KDE Plasma** live desktop with a custom **Kenzora 24.04 LTS** Plymouth boot screen.
   - Includes a dark-themed **Calamares** installer supporting both **UEFI (`grub-efi`)** and **BIOS (`grub-pc`)**, which automatically removes live-only packages (`casper`, `calamares`) and installer shortcuts from the target system upon completion.
 
 ### Installation & Usage
 
 1. **Download the ISO**
-   Download `kenzora-26.04-amd64.iso` and `kenzora-26.04-amd64.iso.sha256` from the [GitHub Releases](../../releases) page and verify integrity:
+   Download `kenzora-24.04-amd64.iso` and `kenzora-24.04-amd64.iso.sha256` from the [GitHub Releases](../../releases) page and verify integrity:
    ```bash
-   sha256sum -c kenzora-26.04-amd64.iso.sha256
+   sha256sum -c kenzora-24.04-amd64.iso.sha256
    ```
 
 2. **Create a Bootable USB Drive**
    Write the ISO to a USB flash drive using **Ventoy**, **Rufus**, **BalenaEtcher**, or `dd`:
    ```bash
-   sudo dd if=kenzora-26.04-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+   sudo dd if=kenzora-24.04-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
    *(Replace `/dev/sdX` with your target USB device.)*
 
@@ -64,11 +64,7 @@ Kenzora uses a reproducible `live-build` pipeline on Ubuntu/Debian-based hosts.
    ```bash
    sudo apt update
    sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring \
-     grub-pc-bin grub-efi-amd64-bin isolinux syslinux-common
-   ```
-   If your host's `debootstrap` does not yet include the `resolute` script:
-   ```bash
-   sudo ln -sf /usr/share/debootstrap/scripts/gutsy /usr/share/debootstrap/scripts/resolute
+     grub-common grub-pc-bin grub-efi-amd64-bin mtools dosfstools
    ```
 
 2. **Pre-flight Check & Build ISO**
@@ -76,7 +72,7 @@ Kenzora uses a reproducible `live-build` pipeline on Ubuntu/Debian-based hosts.
    ./build.sh --check
    sudo ./build.sh
    ```
-   The resulting image and checksum are written to `out/kenzora-26.04-amd64.iso` and `out/kenzora-26.04-amd64.iso.sha256`.
+   The resulting image and checksum are written to `out/kenzora-24.04-amd64.iso` and `out/kenzora-24.04-amd64.iso.sha256`.
 
 3. **Test Locally with QEMU/KVM**
    ```bash
@@ -107,7 +103,7 @@ Kenzora is licensed under the **GNU General Public License v3.0 (`GPL-3.0`)**. S
 
 ### Genel Bakış
 
-**Kenzora**, **Ubuntu 26.04 LTS (`resolute`)** tabanlı, klasik değiştirilebilir `.deb` / `apt` mimarisini koruyan ve varsayılan masaüstü olarak **KDE Plasma** (`kubuntu-desktop`) sunan bağımsız, sade ve performans odaklı bir Linux dağıtımıdır.
+**Kenzora**, **Ubuntu 24.04 LTS (`noble`)** tabanlı, klasik değiştirilebilir `.deb` / `apt` mimarisini koruyan ve varsayılan masaüstü olarak **KDE Plasma** (`kubuntu-desktop`) sunan bağımsız, sade ve performans odaklı bir Linux dağıtımıdır.
 
 Ubuntu LTS'in donanım uyumluluğu ve kararlılığını `snapd` yükü olmadan kullanmak isteyenler için tasarlanan Kenzora; **Flatpak (Flathub)** entegrasyonu, kutudan çıktığı gibi hazır yüksek çözünürlüklü **PipeWire** ses altyapısı ve düşük gecikmeli oyun/çevre birimi ayarlarıyla gelir.
 
@@ -124,21 +120,21 @@ Ubuntu LTS'in donanım uyumluluğu ve kararlılığını `snapd` yükü olmadan 
   - Hazır `sysctl` iyileştirmeleri: `vm.max_map_count = 2147483642`, `vm.swappiness = 10`, `kernel.split_lock_mitigate = 0`, `net.core.default_qdisc = fq` ve `net.ipv4.tcp_congestion_control = bbr`.
   - Yaygın oyuncu fare, klavye ve kontrolcüleri (Wooting, Keychron, QMK/VIA, Logitech, Razer, SteelSeries, Corsair, HyperX, ATK/VXE, FGG/Madlions, Zowie, Sony DualSense, Xbox, 8BitDo vb.) için tak-çalıştır **WebHID (`hidraw` / USB)** `udev` kuralları.
 - **Canlı Masaüstü ve Calamares Kurulum Aracı**
-  - Özel **Kenzora 26.04** Plymouth açılış ekranıyla doğrudan **KDE Plasma** canlı oturumuna açılır.
+  - Özel **Kenzora 24.04 LTS** Plymouth açılış ekranıyla doğrudan **KDE Plasma** canlı oturumuna açılır.
   - Hem **UEFI (`grub-efi`)** hem **BIOS (`grub-pc`)** destekli koyu temalı **Calamares** kurulum aracı, kurulum sonunda hedef sistemden canlı ortama özgü paketleri (`casper`, `calamares`) ve kurulum kısayollarını otomatik olarak temizler.
 
 ### İndirme ve Kurulum
 
 1. **ISO Dosyasını İndirin**
-   [GitHub Releases](../../releases) sayfasından `kenzora-26.04-amd64.iso` ve `kenzora-26.04-amd64.iso.sha256` dosyalarını indirip bütünlüğünü doğrulayın:
+   [GitHub Releases](../../releases) sayfasından `kenzora-24.04-amd64.iso` ve `kenzora-24.04-amd64.iso.sha256` dosyalarını indirip bütünlüğünü doğrulayın:
    ```bash
-   sha256sum -c kenzora-26.04-amd64.iso.sha256
+   sha256sum -c kenzora-24.04-amd64.iso.sha256
    ```
 
 2. **Önyüklenebilir USB Hazırlayın**
    ISO dosyasını **Ventoy**, **Rufus**, **BalenaEtcher** veya `dd` ile bir USB belleğe yazdırın:
    ```bash
-   sudo dd if=kenzora-26.04-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+   sudo dd if=kenzora-24.04-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
    ```
    *(Yukarıdaki `/dev/sdX` kısmını kendi USB aygıtınızla değiştirin.)*
 
@@ -153,11 +149,7 @@ Kenzora, Ubuntu/Debian tabanlı sistemlerde tekrarlanabilir `live-build` altyap�
    ```bash
    sudo apt update
    sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring \
-     grub-pc-bin grub-efi-amd64-bin isolinux syslinux-common
-   ```
-   Ana makinenizdeki `debootstrap` içinde `resolute` betiği henüz yoksa:
-   ```bash
-   sudo ln -sf /usr/share/debootstrap/scripts/gutsy /usr/share/debootstrap/scripts/resolute
+     grub-common grub-pc-bin grub-efi-amd64-bin mtools dosfstools
    ```
 
 2. **Ön Kontrol ve ISO Derleme**
@@ -165,7 +157,7 @@ Kenzora, Ubuntu/Debian tabanlı sistemlerde tekrarlanabilir `live-build` altyap�
    ./build.sh --check
    sudo ./build.sh
    ```
-   Üretilen imaj ve özet dosyası `out/kenzora-26.04-amd64.iso` ve `out/kenzora-26.04-amd64.iso.sha256` konumuna kaydedilir.
+   Üretilen imaj ve özet dosyası `out/kenzora-24.04-amd64.iso` ve `out/kenzora-24.04-amd64.iso.sha256` konumuna kaydedilir.
 
 3. **QEMU/KVM ile Yerel Test**
    ```bash

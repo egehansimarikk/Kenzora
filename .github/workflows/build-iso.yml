@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-iso:
-    name: Build Kenzora 26.04 (amd64)
+    name: Build Kenzora 24.04 LTS (amd64)
     runs-on: ubuntu-24.04
 
     steps:
@@ -47,10 +47,6 @@ jobs:
             mtools \
             dosfstools
 
-          if [[ ! -e /usr/share/debootstrap/scripts/resolute ]]; then
-            sudo ln -sf /usr/share/debootstrap/scripts/gutsy /usr/share/debootstrap/scripts/resolute
-          fi
-
       - name: Run pre-flight checks
         run: ./build.sh --check
 
@@ -60,8 +56,8 @@ jobs:
       - name: Verify ISO and checksum
         run: |
           set -euo pipefail
-          ls -lh out/kenzora-26.04-amd64.iso out/kenzora-26.04-amd64.iso.sha256
-          (cd out && sha256sum -c kenzora-26.04-amd64.iso.sha256)
+          ls -lh out/kenzora-24.04-amd64.iso out/kenzora-24.04-amd64.iso.sha256
+          (cd out && sha256sum -c kenzora-24.04-amd64.iso.sha256)
 
       - name: Publish GitHub Release (on v* tags)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -69,15 +65,15 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            out/kenzora-26.04-amd64.iso
-            out/kenzora-26.04-amd64.iso.sha256
+            out/kenzora-24.04-amd64.iso
+            out/kenzora-24.04-amd64.iso.sha256
 
       - name: Upload ISO Artifact (on manual dispatch)
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: kenzora-26.04-amd64-iso
+          name: kenzora-24.04-amd64-iso
           path: |
-            out/kenzora-26.04-amd64.iso
-            out/kenzora-26.04-amd64.iso.sha256
+            out/kenzora-24.04-amd64.iso
+            out/kenzora-24.04-amd64.iso.sha256
           retention-days: 7

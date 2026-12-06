@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 2.0
 import calamares.slideshow 1.0
 
 Presentation {
@@ -28,7 +28,7 @@ Presentation {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Kenzora 26.04"
+                    text: "Kenzora 24.04 LTS"
                     color: "#e6edf3"
                     font.pixelSize: 32
                     font.bold: true

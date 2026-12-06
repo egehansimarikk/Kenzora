@@ -1,5 +1,15 @@
 # Kenzora — Varsayılan Masaüstü Ortamı (KDE Plasma / Kubuntu Desktop)
 kubuntu-desktop
+sddm
+konsole
+dolphin
+kate
+ark
+spectacle
+gwenview
+okular
+vlc
+plasma-discover
 plasma-discover-backend-flatpak
 
 # Kenzora Plymouth açılış görünümü motoru ve metin çizim eklentisi
