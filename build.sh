@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Kenzora — Ubuntu live-build 3.x Tekrarlanabilir ISO Derleme Betiği
+# Kenzora — Saf debootstrap + chroot + mksquashfs + grub-mkrescue ISO Derleme Betiği
 # Lisans: GPL-3.0
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-BUILD_DIR="${SCRIPT_DIR}/build"
+WORK_DIR="${SCRIPT_DIR}/work"
+CHROOT_DIR="${WORK_DIR}/chroot"
+ISO_DIR="${WORK_DIR}/iso"
+CASPER_DIR="${ISO_DIR}/casper"
 CONFIG_SRC="${SCRIPT_DIR}/config"
 OUT_DIR="${SCRIPT_DIR}/out"
 
@@ -21,6 +24,7 @@ MIRROR_MAIN="http://archive.ubuntu.com/ubuntu/"
 MIRROR_SECURITY="http://security.ubuntu.com/ubuntu/"
 
 CHECK_ONLY=false
+CHROOT_MOUNTED=false
 
 timestamp() {
     date '+%Y-%m-%d %H:%M:%S'
@@ -74,7 +78,7 @@ parse_args() {
 
 check_dependencies() {
     local missing=0
-    local required_cmds=(lb debootstrap xorriso mksquashfs grub-mkrescue mformat)
+    local required_cmds=(debootstrap mksquashfs xorriso grub-mkrescue mformat)
 
     log_info "Derleme ortamı bağımlılıkları kontrol ediliyor..."
 
@@ -111,7 +115,7 @@ check_dependencies() {
 
     if [[ "$missing" -ne 0 ]]; then
         log_error "Eksik bağımlılıklar tespit edildi. Kurulum için:"
-        log_error "  sudo apt update && sudo apt install -y live-build debootstrap xorriso squashfs-tools ubuntu-keyring grub-common grub-pc-bin grub-efi-amd64-bin mtools dosfstools"
+        log_error "  sudo apt update && sudo apt install -y debootstrap squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools dosfstools ubuntu-keyring"
         return 1
     fi
 
@@ -119,94 +123,252 @@ check_dependencies() {
     return 0
 }
 
-prepare_build_dir() {
-    log_info "İzole derleme çalışma alanı hazırlanıyor: ${BUILD_DIR}"
-    mkdir -p "$BUILD_DIR" "$OUT_DIR"
+unmount_chroot() {
+    local target
+    local mounts=(
+        "${CHROOT_DIR}/dev/pts"
+        "${CHROOT_DIR}/dev"
+        "${CHROOT_DIR}/proc"
+        "${CHROOT_DIR}/sys"
+        "${CHROOT_DIR}/run"
+    )
 
-    cd "$BUILD_DIR"
+    for target in "${mounts[@]}"; do
+        if mountpoint -q "$target" 2>/dev/null; then
+            log_info "Bağlantı çözülüyor: ${target}"
+            umount -lf "$target" || true
+        fi
+    done
 
-    if [[ -d "${BUILD_DIR}/config" || -d "${BUILD_DIR}/.build" ]]; then
-        log_info "Önceki derleme artıkları temizleniyor (lb clean --purge)..."
-        lb clean --purge
+    CHROOT_MOUNTED=false
+}
+
+cleanup_on_exit() {
+    if [[ "$CHROOT_MOUNTED" == true ]]; then
+        log_warn "Çıkış temizliği: chroot bağlamaları güvenli şekilde çözülüyor..."
+        unmount_chroot
     fi
 }
 
-configure_live_build() {
-    log_info "live-build 3.x yapılandırılıyor (Ubuntu ${DISTRO_VERSION} ${UBUNTU_CODENAME} / ${ARCH})..."
-    cd "$BUILD_DIR"
+mount_chroot() {
+    log_info "Chroot sanal dosya sistemleri bağlanıyor (/dev, /dev/pts, /proc, /sys, /run)..."
+    mkdir -p "${CHROOT_DIR}/dev" "${CHROOT_DIR}/dev/pts" "${CHROOT_DIR}/proc" "${CHROOT_DIR}/sys" "${CHROOT_DIR}/run"
 
-    lb config \
-        --mode ubuntu \
-        --distribution "$UBUNTU_CODENAME" \
-        --parent-distribution "$UBUNTU_CODENAME" \
-        --architectures "$ARCH" \
-        --archive-areas "main restricted universe multiverse" \
-        --parent-archive-areas "main restricted universe multiverse" \
-        --mirror-bootstrap "$MIRROR_MAIN" \
-        --mirror-chroot "$MIRROR_MAIN" \
-        --mirror-chroot-security "$MIRROR_SECURITY" \
-        --mirror-binary "$MIRROR_MAIN" \
-        --mirror-binary-security "$MIRROR_SECURITY" \
-        --binary-images none \
-        --bootloader none \
-        --initramfs casper \
-        --linux-flavours generic \
-        --apt-recommends true \
-        --debian-installer false \
-        --firmware-binary false \
-        --firmware-chroot false \
-        --memtest none \
-        --checksums none
+    mount --bind /dev "${CHROOT_DIR}/dev"
+    mount --bind /dev/pts "${CHROOT_DIR}/dev/pts"
+    mount --bind /proc "${CHROOT_DIR}/proc"
+    mount --bind /sys "${CHROOT_DIR}/sys"
+    mount --bind /run "${CHROOT_DIR}/run"
+    CHROOT_MOUNTED=true
+}
 
-    log_info "Kenzora yapılandırmaları (${CONFIG_SRC}) derleme alanına kopyalanıyor..."
-    cp -a "${CONFIG_SRC}/." "${BUILD_DIR}/config/"
+run_in_chroot() {
+    chroot "$CHROOT_DIR" /usr/bin/env -i \
+        HOME=/root \
+        TERM="${TERM:-xterm-256color}" \
+        PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+        DEBIAN_FRONTEND=noninteractive \
+        DEBCONF_NONINTERACTIVE_SEEN=true \
+        LC_ALL=C.UTF-8 \
+        "$@"
+}
 
-    if [[ -d "${BUILD_DIR}/config/hooks/normal" ]]; then
-        chmod +x "${BUILD_DIR}/config/hooks/normal/"*.hook.chroot
+prepare_work_dir() {
+    log_info "Derleme çalışma alanı hazırlanıyor: ${WORK_DIR}"
+    if [[ -d "$CHROOT_DIR" ]]; then
+        unmount_chroot
+    fi
+
+    rm -rf "$WORK_DIR"
+    mkdir -p "$CHROOT_DIR" "$CASPER_DIR" "$OUT_DIR"
+}
+
+bootstrap_base_system() {
+    log_info "debootstrap ile Ubuntu ${DISTRO_VERSION} (${UBUNTU_CODENAME} / ${ARCH}) temel sistemi kuruluyor..."
+    debootstrap --arch="$ARCH" "$UBUNTU_CODENAME" "$CHROOT_DIR" "$MIRROR_MAIN"
+}
+
+configure_apt_and_includes() {
+    log_info "APT depoları (noble, noble-updates, noble-security) yapılandırılıyor..."
+    rm -f "${CHROOT_DIR}/etc/apt/sources.list.d/ubuntu.sources"
+    cat > "${CHROOT_DIR}/etc/apt/sources.list" <<EOF
+deb ${MIRROR_MAIN} ${UBUNTU_CODENAME} main restricted universe multiverse
+deb ${MIRROR_MAIN} ${UBUNTU_CODENAME}-updates main restricted universe multiverse
+deb ${MIRROR_SECURITY} ${UBUNTU_CODENAME}-security main restricted universe multiverse
+EOF
+
+    log_info "config/includes.chroot/ dosyaları ve nosnap.pref chroot içine kopyalanıyor..."
+    cp -a "${CONFIG_SRC}/includes.chroot/." "${CHROOT_DIR}/"
+
+    if [[ ! -f "${CHROOT_DIR}/etc/apt/preferences.d/nosnap.pref" ]]; then
+        log_error "nosnap.pref chroot içine kopyalanamadı!"
+        exit 1
+    fi
+
+    # Chroot içinde ağ/DNS çözünürlüğü için resolv.conf kopyala (host symlink'ine dokunmadan)
+    rm -f "${CHROOT_DIR}/etc/resolv.conf"
+    cp -L /etc/resolv.conf "${CHROOT_DIR}/etc/resolv.conf"
+
+    # Paket kurulumu sırasında chroot içinde servislerin başlamasını engelle
+    cat > "${CHROOT_DIR}/usr/sbin/policy-rc.d" <<'EOF'
+#!/bin/sh
+exit 101
+EOF
+    chmod 0755 "${CHROOT_DIR}/usr/sbin/policy-rc.d"
+}
+
+install_packages() {
+    log_info "config/package-lists/*.list.chroot paket listeleri okunuyor..."
+    local packages=()
+    local list_file line
+
+    for list_file in "${CONFIG_SRC}/package-lists/"*.list.chroot; do
+        [[ -f "$list_file" ]] || continue
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            line="${line%%#*}"
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%"${line##*[![:space:]]}"}"
+            if [[ -n "$line" ]]; then
+                packages+=("$line")
+            fi
+        done < "$list_file"
+    done
+
+    if [[ "${#packages[@]}" -eq 0 ]]; then
+        log_error "Hiçbir paket bulunamadı!"
+        exit 1
+    fi
+
+    log_info "Toplam ${#packages[@]} paket doğrulama ve kurulum için kuyruğa alındı."
+    run_in_chroot apt-get update
+
+    local missing_pkgs=()
+    local pkg
+    for pkg in "${packages[@]}"; do
+        if ! run_in_chroot apt-cache show "$pkg" >/dev/null 2>&1; then
+            missing_pkgs+=("$pkg")
+        fi
+    done
+
+    if [[ "${#missing_pkgs[@]}" -gt 0 ]]; then
+        log_error "Aşağıdaki paket(ler) ${UBUNTU_CODENAME} deposunda bulunamadı: ${missing_pkgs[*]}"
+        exit 1
+    fi
+    log_info "Tüm paketler ${UBUNTU_CODENAME} deposunda doğrulandı."
+
+    log_info "Paketler chroot içine kuruluyor (apt-get install -y)..."
+    run_in_chroot apt-get install -y \
+        -o Dpkg::Options::="--force-confdef" \
+        -o Dpkg::Options::="--force-confold" \
+        "${packages[@]}"
+
+    # Paket kurulumunun üzerine yazabileceği özel yapılandırmaları tekrar senkronize et
+    log_info "config/includes.chroot/ dosyaları paket kurulumu sonrası tekrar senkronize ediliyor..."
+    cp -a "${CONFIG_SRC}/includes.chroot/." "${CHROOT_DIR}/"
+}
+
+run_hooks() {
+    local hooks_src="${CONFIG_SRC}/hooks/normal"
+    local hooks_dst="${CHROOT_DIR}/tmp/kenzora-hooks"
+    local hook hook_name
+
+    if [[ ! -d "$hooks_src" ]]; then
+        log_warn "Kanca dizini bulunamadı, atlanıyor: ${hooks_src}"
+        return 0
+    fi
+
+    log_info "Chroot kanca betikleri (config/hooks/normal/*.hook.chroot) çalıştırılıyor..."
+    mkdir -p "$hooks_dst"
+    cp -a "${hooks_src}/"*.hook.chroot "$hooks_dst/"
+    chmod 0755 "${hooks_dst}/"*.hook.chroot
+
+    for hook in "${hooks_dst}/"*.hook.chroot; do
+        [[ -f "$hook" ]] || continue
+        hook_name="$(basename "$hook")"
+        log_info "  -> Kanca çalıştırılıyor: ${hook_name}"
+        run_in_chroot /usr/bin/env bash "/tmp/kenzora-hooks/${hook_name}"
+    done
+
+    rm -rf "$hooks_dst"
+    log_info "Tüm chroot kancaları başarıyla tamamlandı."
+}
+
+cleanup_chroot() {
+    log_info "filesystem.manifest üretiliyor..."
+    run_in_chroot dpkg-query -W --showformat='${Package} ${Version}\n' > "${CASPER_DIR}/filesystem.manifest"
+
+    log_info "Chroot içi temizlik (policy-rc.d, apt-get clean, /tmp, önbellekler) yapılıyor..."
+    rm -f "${CHROOT_DIR}/usr/sbin/policy-rc.d"
+    run_in_chroot apt-get autoremove --purge -y
+    run_in_chroot apt-get clean
+
+    rm -rf "${CHROOT_DIR}/tmp/"* "${CHROOT_DIR}/tmp/".[!.]* "${CHROOT_DIR}/tmp/"..?* 2>/dev/null || true
+    rm -rf "${CHROOT_DIR}/var/cache/apt/archives/"*.deb "${CHROOT_DIR}/var/cache/apt/archives/partial/"* 2>/dev/null || true
+    rm -rf "${CHROOT_DIR}/var/lib/apt/lists/"* 2>/dev/null || true
+    truncate -s 0 "${CHROOT_DIR}/etc/machine-id" 2>/dev/null || true
+    rm -f "${CHROOT_DIR}/var/lib/dbus/machine-id"
+
+    unmount_chroot
+
+    # resolv.conf bağlantısını hedef sistem için sıfırla
+    if [[ -e "${CHROOT_DIR}/usr/lib/systemd/systemd-resolved" ]]; then
+        ln -sf ../run/systemd/resolve/stub-resolv.conf "${CHROOT_DIR}/etc/resolv.conf"
+    else
+        truncate -s 0 "${CHROOT_DIR}/etc/resolv.conf"
     fi
 }
 
-run_live_build() {
-    log_info "ISO derlemesi başlatılıyor (lb build)..."
-    cd "$BUILD_DIR"
-    lb build
+build_squashfs_and_casper() {
+    log_info "Çekirdek (vmlinuz) ve initrd.img dosyaları work/iso/casper/ içine kopyalanıyor..."
+    local kernel_src initrd_src
+
+    kernel_src="$(find "${CHROOT_DIR}/boot" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail -n 1 || true)"
+    initrd_src="$(find "${CHROOT_DIR}/boot" -maxdepth 1 -type f -name 'initrd.img-*' | sort -V | tail -n 1 || true)"
+
+    if [[ -z "$kernel_src" || -z "$initrd_src" ]]; then
+        log_error "${CHROOT_DIR}/boot içinde çekirdek (vmlinuz-*) veya initrd (initrd.img-*) bulunamadı!"
+        ls -la "${CHROOT_DIR}/boot" >&2 || true
+        exit 1
+    fi
+
+    log_info "  Çekirdek: $(basename "$kernel_src") -> casper/vmlinuz"
+    log_info "  Initrd:   $(basename "$initrd_src") -> casper/initrd.img"
+    cp "$kernel_src" "${CASPER_DIR}/vmlinuz"
+    cp "$initrd_src" "${CASPER_DIR}/initrd.img"
+
+    log_info "filesystem.size hesaplanıyor..."
+    du -sx --block-size=1 "$CHROOT_DIR" | cut -f1 > "${CASPER_DIR}/filesystem.size"
+
+    log_info "Kök dosya sistemi zstd (seviye 15) ile sıkıştırılıyor (mksquashfs)..."
+    mksquashfs \
+        "$CHROOT_DIR" \
+        "${CASPER_DIR}/filesystem.squashfs" \
+        -comp zstd \
+        -Xcompression-level 15 \
+        -noappend
 }
 
 build_hybrid_iso() {
     log_info "BIOS + UEFI hibrit ISO oluşturuluyor (grub-mkrescue / xorriso)..."
-    local binary_dir="${BUILD_DIR}/binary"
-    local casper_dir="${binary_dir}/casper"
 
-    if [[ ! -f "${casper_dir}/filesystem.squashfs" ]]; then
-        log_error "SquashFS kök dosya sistemi bulunamadı: ${casper_dir}/filesystem.squashfs"
-        ls -la "$binary_dir" "$casper_dir" >&2 || true
+    if [[ ! -f "${CASPER_DIR}/filesystem.squashfs" ]]; then
+        log_error "SquashFS kök dosya sistemi bulunamadı: ${CASPER_DIR}/filesystem.squashfs"
+        ls -la "$ISO_DIR" "$CASPER_DIR" >&2 || true
         exit 1
     fi
 
-    local kernel_path=""
-    local initrd_path=""
-    kernel_path="$(find "$casper_dir" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail -n 1 || true)"
-    initrd_path="$(find "$casper_dir" -maxdepth 1 -type f -name 'initrd.img-*' | sort -V | tail -n 1 || true)"
-
-    if [[ -z "$kernel_path" || -z "$initrd_path" ]]; then
-        log_error "Casper dizininde çekirdek (vmlinuz-*) veya initrd (initrd.img-*) bulunamadı!"
-        ls -la "$casper_dir" >&2 || true
+    if [[ ! -f "${CASPER_DIR}/vmlinuz" || ! -f "${CASPER_DIR}/initrd.img" ]]; then
+        log_error "Casper dizininde vmlinuz veya initrd.img bulunamadı!"
+        ls -la "$CASPER_DIR" >&2 || true
         exit 1
     fi
 
-    local kernel_name
-    local initrd_name
-    kernel_name="$(basename "$kernel_path")"
-    initrd_name="$(basename "$initrd_path")"
-    log_info "Kullanılan çekirdek: /casper/${kernel_name}"
-    log_info "Kullanılan initrd:   /casper/${initrd_name}"
+    mkdir -p "${ISO_DIR}/.disk" "${ISO_DIR}/boot/grub"
+    printf '%s %s (%s) - %s\n' "$DISTRO_NAME" "$DISTRO_VERSION" "$UBUNTU_CODENAME" "$ARCH" > "${ISO_DIR}/.disk/info"
+    touch "${ISO_DIR}/.disk/base_installable"
+    printf 'full_cd/single\n' > "${ISO_DIR}/.disk/cd_type"
 
-    mkdir -p "${binary_dir}/.disk" "${binary_dir}/boot/grub"
-    printf '%s %s (%s) - %s\n' "$DISTRO_NAME" "$DISTRO_VERSION" "$UBUNTU_CODENAME" "$ARCH" > "${binary_dir}/.disk/info"
-    touch "${binary_dir}/.disk/base_installable"
-    printf 'full_cd/single\n' > "${binary_dir}/.disk/cd_type"
-
-    cat > "${binary_dir}/boot/grub/grub.cfg" <<EOF
+    cat > "${ISO_DIR}/boot/grub/grub.cfg" <<EOF
 set default="0"
 set timeout=5
 
@@ -222,14 +384,14 @@ set menu_color_highlight=black/light-gray
 
 menuentry "Try or Install ${DISTRO_NAME} ${DISTRO_VERSION} LTS" {
     set gfxpayload=keep
-    linux /casper/${kernel_name} boot=casper quiet splash ---
-    initrd /casper/${initrd_name}
+    linux /casper/vmlinuz boot=casper quiet splash ---
+    initrd /casper/initrd.img
 }
 
 menuentry "${DISTRO_NAME} ${DISTRO_VERSION} LTS (Safe Graphics)" {
     set gfxpayload=keep
-    linux /casper/${kernel_name} boot=casper nomodeset ---
-    initrd /casper/${initrd_name}
+    linux /casper/vmlinuz boot=casper nomodeset ---
+    initrd /casper/initrd.img
 }
 
 if [ "\${grub_platform}" = "efi" ]; then
@@ -242,7 +404,7 @@ EOF
     rm -f "$ISO_OUTPUT"
     grub-mkrescue \
         -o "$ISO_OUTPUT" \
-        "$binary_dir" \
+        "$ISO_DIR" \
         -- \
         -volid "KENZORA_2404" \
         -application_id "${DISTRO_NAME} Linux ${DISTRO_VERSION} LTS"
@@ -279,9 +441,16 @@ main() {
         exit 1
     fi
 
-    prepare_build_dir
-    configure_live_build
-    run_live_build
+    trap cleanup_on_exit EXIT INT TERM
+
+    prepare_work_dir
+    bootstrap_base_system
+    configure_apt_and_includes
+    mount_chroot
+    install_packages
+    run_hooks
+    cleanup_chroot
+    build_squashfs_and_casper
     build_hybrid_iso
 
     log_info "=== Derleme başarıyla tamamlandı ==="

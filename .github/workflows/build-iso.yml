@@ -31,21 +31,20 @@ jobs:
           sudo apt-get clean
           df -h
 
-      - name: Install live-build dependencies
+      - name: Install ISO build dependencies
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            live-build \
             debootstrap \
-            xorriso \
             squashfs-tools \
-            ubuntu-keyring \
+            xorriso \
             grub-common \
             grub-pc-bin \
             grub-efi-amd64-bin \
             mtools \
-            dosfstools
+            dosfstools \
+            ubuntu-keyring
 
       - name: Run pre-flight checks
         run: ./build.sh --check
