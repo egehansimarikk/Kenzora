@@ -25,9 +25,13 @@ btop
 unrar
 p7zip-full
 
-# Donanım firmware desteği (Wi-Fi, Bluetooth, GPU ve ses)
+# Donanım, grafik ve firmware desteği (Wi-Fi, Bluetooth, GPU, Vulkan, VA-API ve ses)
 linux-firmware
 firmware-sof-signed
+mesa-vulkan-drivers
+va-driver-all
+intel-media-va-driver
+fwupd
 
 # Snap yerine Flatpak altyapısı
 flatpak

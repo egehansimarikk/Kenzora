@@ -257,8 +257,8 @@ install_packages() {
     fi
     log_info "Tüm paketler ${UBUNTU_CODENAME} deposunda doğrulandı."
 
-    log_info "Paketler chroot içine kuruluyor (apt-get install -y)..."
-    run_in_chroot apt-get install -y \
+    log_info "Paketler chroot içine kuruluyor (apt-get install -y --install-recommends)..."
+    run_in_chroot apt-get install -y --install-recommends \
         -o Dpkg::Options::="--force-confdef" \
         -o Dpkg::Options::="--force-confold" \
         "${packages[@]}"
