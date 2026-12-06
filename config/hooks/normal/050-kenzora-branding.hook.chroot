@@ -68,6 +68,6 @@ update-alternatives --install \
 
 update-alternatives --set default.plymouth "$PLYMOUTH_THEME"
 log "Kenzora Plymouth teması varsayılan olarak ayarlandı (öncelik: 200)."
-log "Not: initramfs tüm kancalar bittikten sonra build.sh tarafından sıfırdan (update-initramfs -c) oluşturulacaktır."
+log "Not: Hedef sistem initramfs görüntüsü build.sh tarafından güncellenecektir; canlı ISO casper/initrd iskeleti korunur."
 
 log "Kenzora marka kimliği yapılandırması tamamlandı."

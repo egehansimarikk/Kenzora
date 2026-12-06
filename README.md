@@ -58,13 +58,12 @@ Designed for users who want the hardware support and stability of Ubuntu LTS wit
 
 ### Building from Source & Testing
 
-Kenzora uses a reproducible `debootstrap` + `chroot` + `mksquashfs` + `grub-mkrescue` pipeline on Ubuntu/Debian-based hosts.
+Kenzora uses a reproducible official Ubuntu 24.04 LTS base ISO customization pipeline (`aria2c` -> `xorriso` extract -> `unsquashfs` -> `chroot` -> `mksquashfs` -> `xorriso` repack) on Ubuntu/Debian-based hosts.
 
 1. **Install Build Dependencies**
    ```bash
    sudo apt update
-   sudo apt install -y debootstrap squashfs-tools xorriso \
-     grub-common grub-pc-bin grub-efi-amd64-bin mtools dosfstools ubuntu-keyring
+   sudo apt install -y aria2 curl ca-certificates squashfs-tools xorriso python3
    ```
 
 2. **Pre-flight Check & Build ISO**
@@ -86,7 +85,7 @@ Kenzora uses a reproducible `debootstrap` + `chroot` + `mksquashfs` + `grub-mkre
 ```text
 .
 ├── .github/workflows/   # Automated GitHub Actions ISO build & release pipeline
-├── build.sh             # Reproducible debootstrap ISO build script
+├── build.sh             # Reproducible base ISO customization & repack script
 ├── test-iso.sh          # One-command QEMU/KVM local ISO test script
 ├── config/
 │   ├── package-lists/   # Base, network, audio, KDE Plasma, and Calamares packages
@@ -143,13 +142,12 @@ Ubuntu LTS'in donanım uyumluluğu ve kararlılığını `snapd` yükü olmadan 
 
 ### Kaynaktan Derleme ve QEMU Testi
 
-Kenzora, Ubuntu/Debian tabanlı sistemlerde tekrarlanabilir `debootstrap` + `chroot` + `mksquashfs` + `grub-mkrescue` altyapısıyla derlenir.
+Kenzora, Ubuntu/Debian tabanlı sistemlerde tekrarlanabilir resmi Ubuntu 24.04 LTS taban ISO özelleştirme (`aria2c` -> `xorriso` açma -> `unsquashfs` -> `chroot` -> `mksquashfs` -> `xorriso` yeniden paketleme) altyapısıyla derlenir.
 
 1. **Derleme Bağımlılıklarını Kurun**
    ```bash
    sudo apt update
-   sudo apt install -y debootstrap squashfs-tools xorriso \
-     grub-common grub-pc-bin grub-efi-amd64-bin mtools dosfstools ubuntu-keyring
+   sudo apt install -y aria2 curl ca-certificates squashfs-tools xorriso python3
    ```
 
 2. **Ön Kontrol ve ISO Derleme**
@@ -171,7 +169,7 @@ Kenzora, Ubuntu/Debian tabanlı sistemlerde tekrarlanabilir `debootstrap` + `chr
 ```text
 .
 ├── .github/workflows/   # Otomatik GitHub Actions ISO derleme ve sürüm yayını
-├── build.sh             # Tekrarlanabilir debootstrap ISO derleme betiği
+├── build.sh             # Tekrarlanabilir taban ISO özelleştirme ve derleme betiği
 ├── test-iso.sh          # Tek komutla QEMU/KVM yerel ISO test betiği
 ├── config/
 │   ├── package-lists/   # Temel sistem, ağ, ses, KDE Plasma ve Calamares paketleri

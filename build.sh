@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Kenzora — Saf debootstrap + chroot + mksquashfs + grub-mkrescue ISO Derleme Betiği
+# Kenzora — Resmi Ubuntu 24.04 LTS Taban ISO Özelleştirme (extract -> chroot -> repack) Betiği
 # Lisans: GPL-3.0
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+CACHE_DIR="${BASE_ISO_CACHE_DIR:-${SCRIPT_DIR}/cache}"
 WORK_DIR="${SCRIPT_DIR}/work"
 CHROOT_DIR="${WORK_DIR}/chroot"
 ISO_DIR="${WORK_DIR}/iso"
+LAYERS_DIR="${WORK_DIR}/layers"
 CASPER_DIR="${ISO_DIR}/casper"
 CONFIG_SRC="${SCRIPT_DIR}/config"
 OUT_DIR="${SCRIPT_DIR}/out"
@@ -23,8 +25,18 @@ ISO_OUTPUT="${OUT_DIR}/${ISO_FILENAME}"
 MIRROR_MAIN="http://archive.ubuntu.com/ubuntu/"
 MIRROR_SECURITY="http://security.ubuntu.com/ubuntu/"
 
+BASE_RELEASE_PRIMARY="https://cdimage.ubuntu.com/kubuntu/releases/24.04.2/release"
+BASE_RELEASE_FALLBACK="https://cdimage.ubuntu.com/kubuntu/releases/24.04/release"
+BASE_ISO_URL="${BASE_ISO_URL:-}"
+BASE_ISO_SHA256="${BASE_ISO_SHA256:-}"
+BASE_ISO_FILENAME=""
+BASE_ISO_PATH=""
+
 CHECK_ONLY=false
 CHROOT_MOUNTED=false
+LAYERS_MOUNTED=false
+HELD_KERNEL_PKGS=()
+LAYER_MOUNT_POINTS=()
 
 timestamp() {
     date '+%Y-%m-%d %H:%M:%S'
@@ -49,6 +61,11 @@ Kullanım: $0 [SEÇENEKLER]
 Seçenekler:
   --check    Yalnızca bağımlılık ve yapılandırma ön-kontrolünü çalıştırır (root gerekmez)
   -h, --help Bu yardım mesajını gösterir
+
+Ortam Değişkenleri (isteğe bağlı):
+  BASE_ISO_URL         Özel taban ISO indirme adresi
+  BASE_ISO_SHA256      Özel taban ISO için beklenen SHA-256 özeti
+  BASE_ISO_CACHE_DIR   Taban ISO önbellek dizini (varsayılan: ./cache)
 
 Örnekler:
   ./build.sh --check
@@ -78,7 +95,7 @@ parse_args() {
 
 check_dependencies() {
     local missing=0
-    local required_cmds=(debootstrap mksquashfs xorriso grub-mkrescue mformat)
+    local required_cmds=(aria2c curl sha256sum xorriso unsquashfs mksquashfs python3)
 
     log_info "Derleme ortamı bağımlılıkları kontrol ediliyor..."
 
@@ -91,21 +108,6 @@ check_dependencies() {
         fi
     done
 
-    if [[ -f /usr/share/keyrings/ubuntu-archive-keyring.gpg ]]; then
-        log_info "  [OK]    ubuntu-archive-keyring.gpg mevcut"
-    else
-        log_error "  [EKSİK] /usr/share/keyrings/ubuntu-archive-keyring.gpg bulunamadı (paket: ubuntu-keyring)."
-        missing=1
-    fi
-
-    if [[ -e "/usr/share/debootstrap/scripts/${UBUNTU_CODENAME}" ]]; then
-        log_info "  [OK]    debootstrap betiği (${UBUNTU_CODENAME}) mevcut"
-    else
-        log_error "  [EKSİK] /usr/share/debootstrap/scripts/${UBUNTU_CODENAME} bulunamadı."
-        log_warn  "          Çözüm: sudo ln -sf /usr/share/debootstrap/scripts/gutsy /usr/share/debootstrap/scripts/${UBUNTU_CODENAME}"
-        missing=1
-    fi
-
     if [[ ! -d "$CONFIG_SRC" ]]; then
         log_error "  [EKSİK] Yapılandırma dizini bulunamadı: $CONFIG_SRC"
         missing=1
@@ -113,14 +115,38 @@ check_dependencies() {
         log_info "  [OK]    Yapılandırma dizini mevcut: $CONFIG_SRC"
     fi
 
+    if [[ ! -d "${CONFIG_SRC}/package-lists" || ! -d "${CONFIG_SRC}/includes.chroot" || ! -d "${CONFIG_SRC}/hooks/normal" ]]; then
+        log_error "  [EKSİK] config/{package-lists,includes.chroot,hooks/normal} alt dizinlerinden biri eksik."
+        missing=1
+    fi
+
     if [[ "$missing" -ne 0 ]]; then
         log_error "Eksik bağımlılıklar tespit edildi. Kurulum için:"
-        log_error "  sudo apt update && sudo apt install -y debootstrap squashfs-tools xorriso grub-common grub-pc-bin grub-efi-amd64-bin mtools dosfstools ubuntu-keyring"
+        log_error "  sudo apt update && sudo apt install -y aria2 curl ca-certificates squashfs-tools xorriso python3"
         return 1
     fi
 
     log_info "Tüm ortam bağımlılıkları hazır."
     return 0
+}
+
+unmount_layers() {
+    local mnt
+    if mountpoint -q "${LAYERS_DIR}/merged" 2>/dev/null; then
+        log_info "Overlay katman bağlantısı çözülüyor: ${LAYERS_DIR}/merged"
+        umount -lf "${LAYERS_DIR}/merged" || true
+    fi
+
+    for (( idx=${#LAYER_MOUNT_POINTS[@]}-1; idx>=0; idx-- )); do
+        mnt="${LAYER_MOUNT_POINTS[$idx]}"
+        if mountpoint -q "$mnt" 2>/dev/null; then
+            log_info "SquashFS katman bağlantısı çözülüyor: ${mnt}"
+            umount -lf "$mnt" || true
+        fi
+    done
+
+    LAYER_MOUNT_POINTS=()
+    LAYERS_MOUNTED=false
 }
 
 unmount_chroot() {
@@ -148,6 +174,10 @@ cleanup_on_exit() {
         log_warn "Çıkış temizliği: chroot bağlamaları güvenli şekilde çözülüyor..."
         unmount_chroot
     fi
+    if [[ "$LAYERS_MOUNTED" == true ]]; then
+        log_warn "Çıkış temizliği: squashfs katman bağlamaları çözülüyor..."
+        unmount_layers
+    fi
 }
 
 mount_chroot() {
@@ -158,7 +188,8 @@ mount_chroot() {
     mount --bind /dev/pts "${CHROOT_DIR}/dev/pts"
     mount --bind /proc "${CHROOT_DIR}/proc"
     mount --bind /sys "${CHROOT_DIR}/sys"
-    mount --bind /run "${CHROOT_DIR}/run"
+    mount -t tmpfs tmpfs "${CHROOT_DIR}/run"
+    mkdir -p "${CHROOT_DIR}/run/lock"
     CHROOT_MOUNTED=true
 }
 
@@ -178,14 +209,230 @@ prepare_work_dir() {
     if [[ -d "$CHROOT_DIR" ]]; then
         unmount_chroot
     fi
+    if [[ -d "$LAYERS_DIR" ]]; then
+        unmount_layers
+    fi
 
     rm -rf "$WORK_DIR"
-    mkdir -p "$CHROOT_DIR" "$CASPER_DIR" "$OUT_DIR"
+    mkdir -p "$CACHE_DIR" "$ISO_DIR" "$CHROOT_DIR" "$OUT_DIR"
 }
 
-bootstrap_base_system() {
-    log_info "debootstrap ile Ubuntu ${DISTRO_VERSION} (${UBUNTU_CODENAME} / ${ARCH}) temel sistemi kuruluyor..."
-    debootstrap --arch="$ARCH" "$UBUNTU_CODENAME" "$CHROOT_DIR" "$MIRROR_MAIN"
+resolve_base_iso_metadata() {
+    local release_base sha_file line
+
+    if [[ -n "$BASE_ISO_URL" && -n "$BASE_ISO_SHA256" ]]; then
+        BASE_ISO_FILENAME="$(basename "${BASE_ISO_URL%%\?*}")"
+        BASE_ISO_PATH="${CACHE_DIR}/${BASE_ISO_FILENAME}"
+        log_info "Özel taban ISO yapılandırması kullanılıyor: ${BASE_ISO_URL}"
+        return 0
+    fi
+
+    sha_file="${WORK_DIR}/SHA256SUMS"
+    for release_base in "$BASE_RELEASE_PRIMARY" "$BASE_RELEASE_FALLBACK"; do
+        log_info "Resmi SHA256SUMS kontrol ediliyor: ${release_base}/SHA256SUMS"
+        if curl -fsSL --connect-timeout 15 --max-time 60 "${release_base}/SHA256SUMS" -o "$sha_file"; then
+            line="$(grep -E '\*?kubuntu-24\.04(\.[0-9]+)?-desktop-amd64\.iso$' "$sha_file" | head -n 1 || true)"
+            if [[ -n "$line" ]]; then
+                BASE_ISO_SHA256="$(awk '{print $1}' <<< "$line")"
+                BASE_ISO_FILENAME="$(awk '{print $2}' <<< "$line")"
+                BASE_ISO_FILENAME="${BASE_ISO_FILENAME#\*}"
+                BASE_ISO_URL="${release_base}/${BASE_ISO_FILENAME}"
+                BASE_ISO_PATH="${CACHE_DIR}/${BASE_ISO_FILENAME}"
+                log_info "Taban ISO çözümlendi: ${BASE_ISO_FILENAME} (SHA256: ${BASE_ISO_SHA256})"
+                return 0
+            fi
+        else
+            log_warn "SHA256SUMS alınamadı: ${release_base}/SHA256SUMS"
+        fi
+    done
+
+    log_error "Resmi Ubuntu/Kubuntu 24.04 LTS taban ISO metadata bilgisi alınamadı!"
+    exit 1
+}
+
+verify_iso_sha256() {
+    local file_path="$1"
+    local expected_sha="$2"
+    printf '%s  %s\n' "$expected_sha" "$file_path" | sha256sum -c - >/dev/null 2>&1
+}
+
+download_base_iso() {
+    resolve_base_iso_metadata
+
+    if [[ -f "$BASE_ISO_PATH" && ! -f "${BASE_ISO_PATH}.aria2" ]]; then
+        log_info "Önbellekte taban ISO bulundu, SHA-256 doğrulanıyor: ${BASE_ISO_PATH}"
+        if verify_iso_sha256 "$BASE_ISO_PATH" "$BASE_ISO_SHA256"; then
+            log_info "  [OK] Önbellekteki taban ISO doğrulandı, indirme atlanıyor."
+            return 0
+        fi
+        log_warn "Önbellekteki taban ISO SHA-256 doğrulamasından geçemedi, yeniden indirilecek."
+        rm -f "$BASE_ISO_PATH"
+    fi
+
+    log_info "Taban ISO aria2c (-x 16 -s 16) ile indiriliyor: ${BASE_ISO_URL}"
+    aria2c \
+        -x 16 \
+        -s 16 \
+        -k 1M \
+        --max-tries=5 \
+        --retry-wait=5 \
+        --continue=true \
+        --file-allocation=none \
+        --dir="$CACHE_DIR" \
+        --out="$BASE_ISO_FILENAME" \
+        "$BASE_ISO_URL"
+
+    if [[ ! -f "$BASE_ISO_PATH" ]]; then
+        log_error "İndirme tamamlandı ancak ISO dosyası bulunamadı: ${BASE_ISO_PATH}"
+        exit 1
+    fi
+
+    log_info "İndirilen taban ISO SHA-256 ile doğrulanıyor..."
+    if ! verify_iso_sha256 "$BASE_ISO_PATH" "$BASE_ISO_SHA256"; then
+        log_error "Taban ISO SHA-256 doğrulaması başarısız! Beklenen: ${BASE_ISO_SHA256}"
+        rm -f "$BASE_ISO_PATH"
+        exit 1
+    fi
+    log_info "  [OK] Taban ISO SHA-256 doğrulaması başarılı."
+}
+
+extract_base_iso() {
+    log_info "Resmi taban ISO içeriği work/iso dizinine çıkarılıyor (xorriso)..."
+    xorriso -osirrox on -indev "$BASE_ISO_PATH" -extract / "$ISO_DIR"
+    chmod -R u+w "$ISO_DIR"
+
+    if [[ ! -f "${CASPER_DIR}/vmlinuz" || ! -f "${CASPER_DIR}/initrd" ]]; then
+        log_error "Taban ISO içinde casper/vmlinuz veya casper/initrd bulunamadı!"
+        ls -la "$CASPER_DIR" >&2 || true
+        exit 1
+    fi
+    log_info "  [OK] Çalışan casper/vmlinuz ve casper/initrd iskeleti korundu."
+
+    if [[ -f "${CASPER_DIR}/filesystem.squashfs" ]]; then
+        log_info "casper/filesystem.squashfs work/chroot dizinine açılıyor (unsquashfs)..."
+        unsquashfs -f -d "$CHROOT_DIR" "${CASPER_DIR}/filesystem.squashfs"
+    elif [[ -f "${CASPER_DIR}/minimal.squashfs" ]]; then
+        log_info "Katmanlı SquashFS algılandı; katmanlar birleştirilerek work/chroot dizinine aktarılıyor..."
+        local layer_candidates=(
+            "minimal.squashfs"
+            "minimal.standard.squashfs"
+            "minimal.live.squashfs"
+            "minimal.standard.live.squashfs"
+        )
+        local layer_name layer_path mnt_dir idx=0
+        local lower_dirs=()
+
+        mkdir -p "${LAYERS_DIR}/merged"
+        LAYERS_MOUNTED=true
+
+        for layer_name in "${layer_candidates[@]}"; do
+            layer_path="${CASPER_DIR}/${layer_name}"
+            if [[ -f "$layer_path" ]]; then
+                mnt_dir="${LAYERS_DIR}/layer_${idx}"
+                mkdir -p "$mnt_dir"
+                mount -o loop,ro -t squashfs "$layer_path" "$mnt_dir"
+                LAYER_MOUNT_POINTS+=("$mnt_dir")
+                if [[ "${#lower_dirs[@]}" -eq 0 ]]; then
+                    lower_dirs=("$mnt_dir")
+                else
+                    lower_dirs=("$mnt_dir" "${lower_dirs[@]}")
+                fi
+                log_info "  + Katman bağlandı: ${layer_name}"
+                idx=$((idx + 1))
+            fi
+        done
+
+        if [[ "${#lower_dirs[@]}" -eq 0 ]]; then
+            log_error "Hiçbir SquashFS katmanı bağlanamadı!"
+            exit 1
+        fi
+
+        local lowerdir_joined
+        lowerdir_joined="$(IFS=:; printf '%s' "${lower_dirs[*]}")"
+        mount -t overlay overlay -o "lowerdir=${lowerdir_joined}" "${LAYERS_DIR}/merged"
+        cp -a "${LAYERS_DIR}/merged/." "${CHROOT_DIR}/"
+        unmount_layers
+        rm -rf "$LAYERS_DIR"
+    else
+        log_error "Taban ISO içinde casper/filesystem.squashfs veya casper/minimal.squashfs bulunamadı!"
+        ls -la "$CASPER_DIR" >&2 || true
+        exit 1
+    fi
+
+    # Eski SquashFS ve manifest dosyalarını temizle (vmlinuz ve initrd korunur)
+    rm -f \
+        "${CASPER_DIR}/"*.squashfs \
+        "${CASPER_DIR}/"*.squashfs.gpg \
+        "${CASPER_DIR}/"*.manifest* \
+        "${CASPER_DIR}/"*.size
+
+    log_info "Taban kök dosya sistemi work/chroot içine hazırlandı."
+    df -h "$WORK_DIR" || true
+}
+
+customize_iso_metadata_and_grub() {
+    log_info "ISO meta verileri ve GRUB menü girdileri Kenzora 24.04 LTS için güncelleniyor..."
+
+    mkdir -p "${ISO_DIR}/.disk"
+    printf '%s %s LTS (%s) - %s\n' "$DISTRO_NAME" "$DISTRO_VERSION" "$UBUNTU_CODENAME" "$ARCH" > "${ISO_DIR}/.disk/info"
+
+    local grub_file
+    for grub_file in "${ISO_DIR}/boot/grub/grub.cfg" "${ISO_DIR}/boot/grub/loopback.cfg"; do
+        [[ -f "$grub_file" ]] || continue
+        python3 - "$grub_file" "$DISTRO_NAME" "$DISTRO_VERSION" <<'PYEOF'
+import pathlib
+import re
+import sys
+
+path = pathlib.Path(sys.argv[1])
+distro_name = sys.argv[2]
+distro_version = sys.argv[3]
+text = path.read_text(encoding="utf-8", errors="replace")
+
+# Menü başlıklarını Kenzora olarak güncelle
+text = re.sub(r"\bKubuntu\b", f"{distro_name} {distro_version} LTS", text)
+text = re.sub(r"Try or Install Ubuntu\b", f"Try or Install {distro_name} {distro_version} LTS", text)
+text = re.sub(r"Ubuntu \(safe graphics\)", f"{distro_name} {distro_version} LTS (Safe Graphics)", text, flags=re.IGNORECASE)
+
+# Çok katmanlı layerfs-path ve preseed/ubiquity kalıntılarını temizle (tek casper/filesystem.squashfs açılışı)
+text = re.sub(r"\s+layerfs-path=\S+", "", text)
+text = re.sub(r"\s+file=/cdrom/preseed/\S+", "", text)
+text = re.sub(r"\s+(?:maybe|only)-ubiquity\b", "", text)
+
+# GRUB bekleme süresini en fazla 5 saniye yap
+text = re.sub(r"^set\s+timeout=[0-9]+", "set timeout=5", text, flags=re.MULTILINE)
+
+path.write_text(text, encoding="utf-8")
+PYEOF
+        log_info "  [OK] Güncellendi: ${grub_file#"${ISO_DIR}/"}"
+    done
+
+    rm -f "${ISO_DIR}/boot.catalog" "${ISO_DIR}/boot/boot.cat"
+}
+
+hold_base_kernel() {
+    log_info "Taban ISO çekirdeği (casper/vmlinuz ile uyumlu modüller) derleme süresince kilitleniyor..."
+    local pkg
+    HELD_KERNEL_PKGS=()
+
+    while IFS= read -r pkg; do
+        [[ -n "$pkg" ]] || continue
+        HELD_KERNEL_PKGS+=("$pkg")
+    done < <(run_in_chroot dpkg-query -W -f='${Package}\t${Status}\n' 'linux-image-*' 'linux-modules-*' 'linux-headers-*' 2>/dev/null | awk '/install ok installed/ {print $1}' || true)
+
+    if [[ "${#HELD_KERNEL_PKGS[@]}" -gt 0 ]]; then
+        run_in_chroot apt-mark hold "${HELD_KERNEL_PKGS[@]}" >/dev/null
+        log_info "  [OK] Kilitlenen çekirdek paketleri: ${HELD_KERNEL_PKGS[*]}"
+    else
+        log_warn "Kilitlenecek kurulu çekirdek paketi tespit edilemedi."
+    fi
+}
+
+unhold_base_kernel() {
+    if [[ "${#HELD_KERNEL_PKGS[@]}" -gt 0 ]]; then
+        log_info "Hedef sistem güncellemeleri için çekirdek paket kilidi kaldırılıyor..."
+        run_in_chroot apt-mark unhold "${HELD_KERNEL_PKGS[@]}" >/dev/null || true
+    fi
 }
 
 configure_apt_and_includes() {
@@ -206,7 +453,7 @@ EOF
         exit 1
     fi
 
-    # Chroot içinde ağ/DNS çözünürlüğü için resolv.conf kopyala (host symlink'ine dokunmadan)
+    # Chroot içinde ağ/DNS çözünürlüğü için resolv.conf kopyala
     rm -f "${CHROOT_DIR}/etc/resolv.conf"
     cp -L /etc/resolv.conf "${CHROOT_DIR}/etc/resolv.conf"
 
@@ -222,6 +469,12 @@ install_packages() {
     log_info "config/package-lists/*.list.chroot paket listeleri okunuyor..."
     local packages=()
     local list_file line
+    local has_base_kernel=false
+
+    if compgen -G "${CHROOT_DIR}/boot/vmlinuz-*" >/dev/null; then
+        has_base_kernel=true
+        log_info "Taban ISO çekirdeği mevcut; casper/vmlinuz uyumu için ek linux-generic/linux-image-generic kurulmayacak."
+    fi
 
     for list_file in "${CONFIG_SRC}/package-lists/"*.list.chroot; do
         [[ -f "$list_file" ]] || continue
@@ -229,9 +482,13 @@ install_packages() {
             line="${line%%#*}"
             line="${line#"${line%%[![:space:]]*}"}"
             line="${line%"${line##*[![:space:]]}"}"
-            if [[ -n "$line" ]]; then
-                packages+=("$line")
+            if [[ -z "$line" ]]; then
+                continue
             fi
+            if [[ "$has_base_kernel" == true && ( "$line" == "linux-generic" || "$line" == "linux-image-generic" ) ]]; then
+                continue
+            fi
+            packages+=("$line")
         done < "$list_file"
     done
 
@@ -263,7 +520,6 @@ install_packages() {
         -o Dpkg::Options::="--force-confold" \
         "${packages[@]}"
 
-    # Paket kurulumunun üzerine yazabileceği özel yapılandırmaları tekrar senkronize et
     log_info "config/includes.chroot/ dosyaları paket kurulumu sonrası tekrar senkronize ediliyor..."
     cp -a --no-preserve=ownership "${CONFIG_SRC}/includes.chroot/." "${CHROOT_DIR}/"
     chown root:root "${CHROOT_DIR}"
@@ -293,124 +549,30 @@ run_hooks() {
 
     rm -rf "$hooks_dst"
     log_info "Tüm chroot kancaları başarıyla tamamlandı."
-}
 
-regenerate_initramfs() {
-    log_info "initramfs-tools yapılandırması (MODULES=most) ve canlı sistem modülleri hazırlanıyor..."
-    local initramfs_conf="${CHROOT_DIR}/etc/initramfs-tools/initramfs.conf"
-    local modules_file="${CHROOT_DIR}/etc/initramfs-tools/modules"
-    local mod
-
-    mkdir -p "${CHROOT_DIR}/etc/initramfs-tools/conf.d"
-    if [[ -f "$initramfs_conf" ]]; then
-        if grep -Eq '^#?MODULES=' "$initramfs_conf"; then
-            sed -i -E 's|^#?MODULES=.*|MODULES=most|' "$initramfs_conf"
-        else
-            printf '\nMODULES=most\n' >> "$initramfs_conf"
-        fi
-    else
-        printf 'MODULES=most\n' > "$initramfs_conf"
-    fi
-
-    # conf.d altında MODULES=dep ezmesi varsa temizle ve MODULES=most zorla
-    cat > "${CHROOT_DIR}/etc/initramfs-tools/conf.d/99-kenzora-live.conf" <<'EOF'
-# Kenzora — Canlı ISO ve donanım uyumluluğu için tam modül kümesi
-MODULES=most
-EOF
-    chmod 0644 "${CHROOT_DIR}/etc/initramfs-tools/conf.d/99-kenzora-live.conf"
-    log_info "  [OK] MODULES=most yapılandırması zorlandı."
-
-    touch "$modules_file"
-    for mod in overlay squashfs loop isofs iso9660 nls_utf8 nls_cp437; do
-        if ! grep -qx "$mod" "$modules_file"; then
-            printf '%s\n' "$mod" >> "$modules_file"
-            log_info "  + Modül eklendi: ${mod} -> /etc/initramfs-tools/modules"
-        fi
-    done
-
-    local kdir kver built_count=0
-    local overlay_mod initrd_path initrd_list builtin_file config_file req_mod req_cfg
-    for kdir in "${CHROOT_DIR}/lib/modules/"*; do
-        [[ -d "$kdir" ]] || continue
-        kver="$(basename "$kdir")"
-        builtin_file="${kdir}/modules.builtin"
-        config_file="${CHROOT_DIR}/boot/config-${kver}"
-
-        overlay_mod="$(find "$kdir" -type f -name 'overlay.ko*' | head -n 1 || true)"
-        if [[ -n "$overlay_mod" ]]; then
-            log_info "  [OK] Çekirdek ${kver} overlay modülü mevcut: ${overlay_mod#"${CHROOT_DIR}"}"
-        elif [[ -f "$builtin_file" ]] && grep -Eq '(^|/)overlay\.ko$' "$builtin_file"; then
-            log_info "  [OK] Çekirdek ${kver} overlay desteği yerleşik (modules.builtin)."
-        else
-            log_error "Çekirdek ${kver} içinde overlay.ko* modülü veya yerleşik desteği bulunamadı (${kdir})!"
-            exit 1
-        fi
-
-        log_info "  -> depmod -a ${kver} çalıştırılıyor..."
-        run_in_chroot depmod -a "$kver"
-
-        initrd_path="/boot/initrd.img-${kver}"
-        rm -f "${CHROOT_DIR}${initrd_path}" "${CHROOT_DIR}${initrd_path}.bak"
-
-        log_info "  -> update-initramfs -c -k ${kver} ile initrd sıfırdan oluşturuluyor..."
-        run_in_chroot update-initramfs -c -k "$kver"
-
-        if [[ ! -f "${CHROOT_DIR}${initrd_path}" ]]; then
-            log_error "Initrd oluşturulamadı: ${initrd_path}"
-            exit 1
-        fi
-
-        log_info "  -> lsinitramfs ve modules.builtin ile ${initrd_path} içeriği doğrulanıyor..."
-        initrd_list="$(run_in_chroot lsinitramfs "$initrd_path")"
-
-        for req_mod in overlay squashfs isofs loop; do
-            case "$req_mod" in
-                overlay)  req_cfg="CONFIG_OVERLAY_FS=y" ;;
-                squashfs) req_cfg="CONFIG_SQUASHFS=y" ;;
-                isofs)    req_cfg="CONFIG_ISO9660_FS=y" ;;
-                loop)     req_cfg="CONFIG_BLK_DEV_LOOP=y" ;;
-            esac
-
-            if grep -Eq "(^|/)${req_mod}\.ko(\.(zst|xz|gz))?$" <<< "$initrd_list"; then
-                log_info "  [OK] ${req_mod}: initrd içinde yüklenebilir modül olarak doğrulandı."
-            elif [[ -f "$builtin_file" ]] && grep -Eq "(^|/)${req_mod}\.ko$" "$builtin_file"; then
-                log_info "  [OK] ${req_mod}: çekirdekte yerleşik (modules.builtin) olarak doğrulandı."
-            elif [[ -f "$config_file" ]] && grep -Fxq "$req_cfg" "$config_file"; then
-                log_info "  [OK] ${req_mod}: çekirdekte yerleşik (${req_cfg}) olarak doğrulandı."
-            else
-                log_error "KRİTİK HATA: ${initrd_path} içinde ${req_mod}.ko* bulunamadı ve çekirdekte yerleşik değil!"
-                exit 1
-            fi
-        done
-
-        if ! grep -Eq '(^|/)scripts/casper$' <<< "$initrd_list"; then
-            log_error "KRİTİK HATA: ${initrd_path} içinde casper betiği (scripts/casper) bulunamadı!"
-            exit 1
-        fi
-        if ! grep -Eq '(^|/)modules\.dep$' <<< "$initrd_list"; then
-            log_error "KRİTİK HATA: ${initrd_path} içinde modules.dep bulunamadı!"
-            exit 1
-        fi
-
-        log_info "  [OK] Initrd doğrulandı (${kver}):"
-        { grep -E '(^|/)(overlay|squashfs|isofs|loop)\.ko(\.(zst|xz|gz))?$|(^|/)scripts/casper$|(^|/)modules\.(dep|builtin)$|(^|/)sbin/modprobe$' <<< "$initrd_list" || true; } | sed 's/^/        /'
-        built_count=$((built_count + 1))
-    done
-
-    if [[ "$built_count" -eq 0 ]]; then
-        log_error "${CHROOT_DIR}/lib/modules/ altında hiçbir çekirdek modül dizini bulunamadı!"
-        exit 1
+    # Kurulu sistemdeki Plymouth ve modül yapılandırması için chroot içindeki initrd'yi güncelle
+    # (ISO üzerindeki casper/vmlinuz ve casper/initrd iskeleti dokunulmadan korunur)
+    if compgen -G "${CHROOT_DIR}/boot/initrd.img-*" >/dev/null; then
+        log_info "Hedef sistem için chroot içindeki initrd güncelleniyor (update-initramfs -u -k all)..."
+        run_in_chroot update-initramfs -u -k all
     fi
 }
 
 cleanup_chroot() {
-    log_info "filesystem.manifest üretiliyor..."
-    run_in_chroot dpkg-query -W --showformat='${Package} ${Version}\n' > "${CASPER_DIR}/filesystem.manifest"
-
-    log_info "Chroot içi temizlik (policy-rc.d, apt-get clean, /tmp, önbellekler) yapılıyor..."
+    log_info "Chroot içi temizlik (autoremove, policy-rc.d, apt-get clean, /tmp, önbellekler) yapılıyor..."
     rm -f "${CHROOT_DIR}/usr/sbin/policy-rc.d"
     run_in_chroot apt-get autoremove --purge -y
     run_in_chroot apt-get clean
+
+    unhold_base_kernel
+
+    if ! compgen -G "${CHROOT_DIR}/lib/modules/*" >/dev/null; then
+        log_error "${CHROOT_DIR}/lib/modules/ altında çekirdek modül dizini bulunamadı!"
+        exit 1
+    fi
+
+    log_info "filesystem.manifest üretiliyor..."
+    run_in_chroot dpkg-query -W --showformat='${Package} ${Version}\n' > "${CASPER_DIR}/filesystem.manifest"
 
     rm -rf "${CHROOT_DIR}/tmp/"* "${CHROOT_DIR}/tmp/".[!.]* "${CHROOT_DIR}/tmp/"..?* 2>/dev/null || true
     rm -rf "${CHROOT_DIR}/var/cache/apt/archives/"*.deb "${CHROOT_DIR}/var/cache/apt/archives/partial/"* 2>/dev/null || true
@@ -428,39 +590,7 @@ cleanup_chroot() {
     fi
 }
 
-build_squashfs_and_casper() {
-    log_info "Çekirdek (vmlinuz) ve eşleşen initrd dosyaları work/iso/casper/ içine kopyalanıyor..."
-    local kernel_src kernel_base kver initrd_src
-
-    kernel_src="$(find "${CHROOT_DIR}/boot" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail -n 1 || true)"
-    if [[ -z "$kernel_src" ]]; then
-        log_error "${CHROOT_DIR}/boot içinde çekirdek (vmlinuz-*) bulunamadı!"
-        ls -la "${CHROOT_DIR}/boot" >&2 || true
-        exit 1
-    fi
-
-    kernel_base="$(basename "$kernel_src")"
-    kver="${kernel_base#vmlinuz-}"
-    initrd_src="${CHROOT_DIR}/boot/initrd.img-${kver}"
-
-    if [[ ! -f "$initrd_src" ]]; then
-        log_error "Seçilen çekirdek (${kernel_base}) ile eşleşen initrd bulunamadı: ${initrd_src}"
-        ls -la "${CHROOT_DIR}/boot" >&2 || true
-        exit 1
-    fi
-
-    if [[ ! -d "${CHROOT_DIR}/lib/modules/${kver}" ]]; then
-        log_error "Seçilen çekirdek (${kver}) için /lib/modules/${kver} dizini bulunamadı!"
-        exit 1
-    fi
-
-    log_info "  Çekirdek sürümü: ${kver}"
-    log_info "  Çekirdek:        ${kernel_base} -> casper/vmlinuz"
-    log_info "  Initrd:          initrd.img-${kver} -> casper/initrd"
-    cp "$kernel_src" "${CASPER_DIR}/vmlinuz"
-    cp "$initrd_src" "${CASPER_DIR}/initrd"
-    ls -lh "${CASPER_DIR}/vmlinuz" "${CASPER_DIR}/initrd"
-
+build_squashfs() {
     log_info "filesystem.size hesaplanıyor..."
     du -sx --block-size=1 "$CHROOT_DIR" | cut -f1 > "${CASPER_DIR}/filesystem.size"
 
@@ -471,71 +601,89 @@ build_squashfs_and_casper() {
         -comp zstd \
         -Xcompression-level 15 \
         -noappend
-}
-
-build_hybrid_iso() {
-    log_info "BIOS + UEFI hibrit ISO oluşturuluyor (grub-mkrescue / xorriso)..."
 
     if [[ ! -f "${CASPER_DIR}/filesystem.squashfs" ]]; then
-        log_error "SquashFS kök dosya sistemi bulunamadı: ${CASPER_DIR}/filesystem.squashfs"
-        ls -la "$ISO_DIR" "$CASPER_DIR" >&2 || true
+        log_error "SquashFS üretilemedi: ${CASPER_DIR}/filesystem.squashfs"
         exit 1
     fi
 
-    if [[ ! -f "${CASPER_DIR}/vmlinuz" || ! -f "${CASPER_DIR}/initrd" ]]; then
-        log_error "Casper dizininde vmlinuz veya initrd bulunamadı!"
+    ls -lh "${CASPER_DIR}/filesystem.squashfs" "${CASPER_DIR}/filesystem.size" "${CASPER_DIR}/filesystem.manifest"
+
+    # xorriso öncesinde disk alanı açmak için artık gerekmeyen work/chroot dizinini temizle
+    log_info "Disk alanı kazanımı için geçici work/chroot dizini temizleniyor..."
+    rm -rf "$CHROOT_DIR"
+    df -h "$WORK_DIR" || true
+}
+
+build_hybrid_iso() {
+    log_info "Orijinal ISO BIOS + UEFI önyükleme yapısıyla hibrit ISO oluşturuluyor (xorriso)..."
+
+    if [[ ! -f "${CASPER_DIR}/filesystem.squashfs" || ! -f "${CASPER_DIR}/vmlinuz" || ! -f "${CASPER_DIR}/initrd" ]]; then
+        log_error "Casper bileşenlerinden biri eksik (filesystem.squashfs, vmlinuz veya initrd)!"
         ls -la "$CASPER_DIR" >&2 || true
         exit 1
     fi
 
-    mkdir -p "${ISO_DIR}/.disk" "${ISO_DIR}/boot/grub"
-    printf '%s %s (%s) - %s\n' "$DISTRO_NAME" "$DISTRO_VERSION" "$UBUNTU_CODENAME" "$ARCH" > "${ISO_DIR}/.disk/info"
-    touch "${ISO_DIR}/.disk/base_installable"
-    printf 'full_cd/single\n' > "${ISO_DIR}/.disk/cd_type"
+    log_info "md5sum.txt yeniden hesaplanıyor..."
+    (
+        cd "$ISO_DIR"
+        rm -f md5sum.txt
+        find . -type f ! -name 'md5sum.txt' ! -path './isolinux/*' ! -name 'boot.cat' ! -name 'boot.catalog' -print0 \
+            | sort -z \
+            | xargs -0 md5sum > md5sum.txt
+    )
 
-    cat > "${ISO_DIR}/boot/grub/grub.cfg" <<EOF
-set default="0"
-set timeout=5
+    local xorriso_boot_args=()
+    mapfile -d '' -t xorriso_boot_args < <(
+        python3 - "$BASE_ISO_PATH" <<'PYEOF'
+import shlex
+import subprocess
+import sys
 
-if loadfont unicode ; then
-  set gfxmode=auto
-  insmod all_video
-  insmod gfxterm
-  terminal_output gfxterm
-fi
+base_iso = sys.argv[1]
+proc = subprocess.run(
+    ["xorriso", "-indev", base_iso, "-report_el_torito", "as_mkisofs"],
+    check=True,
+    capture_output=True,
+    text=True,
+)
 
-set menu_color_normal=white/black
-set menu_color_highlight=black/light-gray
+tokens = shlex.split(proc.stdout)
+skip_with_value = {"-V", "-A", "-o", "-iso-level"}
+out = []
+i = 0
+while i < len(tokens):
+    tok = tokens[i]
+    if tok in skip_with_value:
+        i += 2
+        continue
+    if tok.startswith("--modification-date="):
+        i += 1
+        continue
+    out.append(tok)
+    i += 1
 
-menuentry "Try or Install ${DISTRO_NAME} ${DISTRO_VERSION} LTS" {
-    set gfxpayload=keep
-    linux /casper/vmlinuz boot=casper quiet splash ---
-    initrd /casper/initrd
-}
+sys.stdout.buffer.write(b"\0".join(arg.encode("utf-8") for arg in out) + b"\0")
+PYEOF
+    )
 
-menuentry "${DISTRO_NAME} ${DISTRO_VERSION} LTS (Safe Graphics)" {
-    set gfxpayload=keep
-    linux /casper/vmlinuz boot=casper nomodeset ---
-    initrd /casper/initrd
-}
-
-if [ "\${grub_platform}" = "efi" ]; then
-    menuentry "UEFI Firmware Settings" {
-        fwsetup
-    }
-fi
-EOF
+    if [[ "${#xorriso_boot_args[@]}" -eq 0 ]]; then
+        log_error "Taban ISO'dan xorriso önyükleme parametreleri çıkarılamadı!"
+        exit 1
+    fi
 
     rm -f "$ISO_OUTPUT"
-    grub-mkrescue \
+    xorriso -as mkisofs \
+        -r \
+        -iso-level 3 \
+        -V "KENZORA_2404" \
+        -A "${DISTRO_NAME} Linux ${DISTRO_VERSION} LTS" \
         -o "$ISO_OUTPUT" \
-        "$ISO_DIR" \
-        -- \
-        -volid "KENZORA_2404" \
-        -application_id "${DISTRO_NAME} Linux ${DISTRO_VERSION} LTS"
+        "${xorriso_boot_args[@]}" \
+        "$ISO_DIR"
 
     if [[ ! -f "$ISO_OUTPUT" ]]; then
-        log_error "grub-mkrescue ISO çıktısını oluşturamadı: ${ISO_OUTPUT}"
+        log_error "xorriso ISO çıktısını oluşturamadı: ${ISO_OUTPUT}"
         exit 1
     fi
 
@@ -552,7 +700,7 @@ EOF
 main() {
     parse_args "$@"
 
-    log_info "=== ${DISTRO_NAME} ${DISTRO_VERSION} (${UBUNTU_CODENAME}) ISO Derleme Süreci ==="
+    log_info "=== ${DISTRO_NAME} ${DISTRO_VERSION} (${UBUNTU_CODENAME}) Resmi Taban ISO Özelleştirme Süreci ==="
 
     check_dependencies
 
@@ -569,14 +717,16 @@ main() {
     trap cleanup_on_exit EXIT INT TERM
 
     prepare_work_dir
-    bootstrap_base_system
+    download_base_iso
+    extract_base_iso
+    customize_iso_metadata_and_grub
     configure_apt_and_includes
     mount_chroot
+    hold_base_kernel
     install_packages
     run_hooks
-    regenerate_initramfs
     cleanup_chroot
-    build_squashfs_and_casper
+    build_squashfs
     build_hybrid_iso
 
     log_info "=== Derleme başarıyla tamamlandı ==="

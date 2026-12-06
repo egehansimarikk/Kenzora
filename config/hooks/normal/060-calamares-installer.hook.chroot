@@ -37,6 +37,7 @@ log "Tüm Calamares yapılandırma ve marka dosyaları doğrulandı."
 # 2. Uygulama menüsü ve canlı masaüstü için Kenzora Kur kısayolunu oluştur
 DESKTOP_FILE="/usr/share/applications/kenzora-install.desktop"
 mkdir -p /usr/share/applications /etc/skel/Desktop
+rm -f /etc/skel/Desktop/*calamares*.desktop /etc/skel/Desktop/*kubuntu*.desktop
 
 cat <<'EOF' > "$DESKTOP_FILE"
 [Desktop Entry]

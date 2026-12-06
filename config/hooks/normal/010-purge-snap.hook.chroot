@@ -22,7 +22,7 @@ fi
 apt-get autoremove --purge -y
 
 # 2. snap kalıntı dizinlerini sil
-for snap_dir in /var/cache/snapd /var/lib/snapd /snap /root/snap /etc/skel/snap; do
+for snap_dir in /var/cache/snapd /var/lib/snapd /var/snap /snap /root/snap /etc/skel/snap; do
     if [[ -e "$snap_dir" ]]; then
         log "Kalıntı dizin siliniyor: $snap_dir"
         rm -rf "$snap_dir"

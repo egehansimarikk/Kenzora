@@ -2,6 +2,7 @@
 work/
 build/
 out/
+cache/
 
 # ISO ve özet dosyaları
 *.iso
