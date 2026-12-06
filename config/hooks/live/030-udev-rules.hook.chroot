@@ -8,15 +8,13 @@ log() {
 
 log "Çevre birimi (WebHID) ve USB DAC udev kuralları yapılandırılıyor..."
 
-# 1. Gerekli donanım erişim gruplarının mevcut olduğundan emin ol
-for grp in audio input plugdev; do
+for grp in audio input plugdev bluetooth netdev; do
     if ! getent group "$grp" >/dev/null 2>&1; then
         log "Sistem grubu oluşturuluyor: $grp"
         groupadd --system "$grp"
     fi
 done
 
-# 2. udev kural dosyalarının varlığını ve izinlerini doğrula
 UDEV_RULES=(
     "/etc/udev/rules.d/70-kenzora-gaming-peripherals.rules"
     "/etc/udev/rules.d/71-kenzora-usb-audio.rules"
@@ -31,22 +29,11 @@ for rule in "${UDEV_RULES[@]}"; do
 done
 log "udev kuralları ve izinleri (0644) doğrulandı."
 
-# 3. casper canlı oturum kullanıcısını (kenzora) ve varsayılan donanım gruplarını yapılandır
-cat <<'EOF' > /etc/casper.conf
-# Kenzora — casper canlı oturum yapılandırması
-export USERNAME="kenzora"
-export USERFULLNAME="Kenzora Live User"
-export HOST="kenzora"
-export BUILD_SYSTEM="Kenzora"
-EOF
-chmod 0644 /etc/casper.conf
-
-# casper 25adduser betiği yeni kullanıcı oluştururken /etc/adduser.conf içindeki EXTRA_GROUPS değerlerini uygular
 if [[ -f /etc/adduser.conf ]]; then
     if grep -Eq '^#?EXTRA_GROUPS=' /etc/adduser.conf; then
-        sed -i -E 's|^#?EXTRA_GROUPS=.*|EXTRA_GROUPS="audio video plugdev netdev input sudo"|' /etc/adduser.conf
+        sed -i -E 's|^#?EXTRA_GROUPS=.*|EXTRA_GROUPS="audio video plugdev netdev input sudo bluetooth"|' /etc/adduser.conf
     else
-        printf '\nEXTRA_GROUPS="audio video plugdev netdev input sudo"\n' >> /etc/adduser.conf
+        printf '\nEXTRA_GROUPS="audio video plugdev netdev input sudo bluetooth"\n' >> /etc/adduser.conf
     fi
 
     if grep -Eq '^#?ADD_EXTRA_GROUPS=' /etc/adduser.conf; then
@@ -55,6 +42,5 @@ if [[ -f /etc/adduser.conf ]]; then
         printf 'ADD_EXTRA_GROUPS=1\n' >> /etc/adduser.conf
     fi
 fi
-log "casper canlı kullanıcı (/etc/casper.conf) ve varsayılan gruplar (audio, video, plugdev, netdev, input, sudo) tanımlandı."
-
+log "Yeni kullanıcılar için varsayılan donanım grupları tanımlandı."
 log "udev kuralları yapılandırması tamamlandı."

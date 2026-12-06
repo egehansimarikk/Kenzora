@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Yalnızca canlı oturumda (Debian live-boot) masaüstü kurulum kısayolunu hazırlar
+if [[ ! -d /run/live/medium ]]; then
+    exit 0
+fi
+
+desktop_dir=""
+if command -v xdg-user-dir >/dev/null 2>&1; then
+    desktop_dir="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
+fi
+if [[ -z "$desktop_dir" ]]; then
+    desktop_dir="${HOME}/Desktop"
+fi
+mkdir -p "$desktop_dir"
+
+# calamares-settings-debian'ın add-calamares-desktop-icon betiği varsa önce çalıştır
+if [[ -x /usr/bin/add-calamares-desktop-icon ]]; then
+    /usr/bin/add-calamares-desktop-icon || true
+fi
+
+# Masaüstünde Calamares kısayolu yoksa bilinen kaynaklardan kopyala
+if ! compgen -G "${desktop_dir}/*calamares*.desktop" >/dev/null && ! compgen -G "${desktop_dir}/*install*.desktop" >/dev/null; then
+    for src in \
+        /usr/share/applications/calamares-install-debian.desktop \
+        /usr/share/applications/install-debian.desktop \
+        /usr/share/applications/calamares.desktop; do
+        if [[ -f "$src" ]]; then
+            cp "$src" "${desktop_dir}/$(basename "$src")"
+            break
+        fi
+    done
+fi
+
+# Tüm masaüstü kurulum kısayollarını çalıştırılabilir ve GIO trusted yap
+for f in "${desktop_dir}/"*calamares*.desktop "${desktop_dir}/"*install*.desktop; do
+    [[ -f "$f" ]] || continue
+    chmod +x "$f"
+    if command -v gio >/dev/null 2>&1; then
+        gio set "$f" metadata::trusted true 2>/dev/null || true
+    fi
+done

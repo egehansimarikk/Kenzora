@@ -1,4 +1,4 @@
-// Kenzora 24.04 LTS — Minimal Plymouth Açılış Teması (Ubuntu/Kubuntu logosu içermez)
+// Kenzora 13 (Trixie) — Minimal Plymouth Açılış Teması
 
 // Koyu nötr arka plan (#0d1117)
 Window.SetBackgroundTopColor(0.051, 0.067, 0.090);
@@ -7,8 +7,8 @@ Window.SetBackgroundBottomColor(0.051, 0.067, 0.090);
 screen_width  = Window.GetWidth();
 screen_height = Window.GetHeight();
 
-// Ana başlık: KENZORA 24.04 LTS
-title_image  = Image.Text("KENZORA 24.04 LTS", 0.92, 0.94, 0.98, 1.0, "Sans Bold 28");
+// Ana başlık: KENZORA 13
+title_image  = Image.Text("KENZORA 13", 0.92, 0.94, 0.98, 1.0, "Sans Bold 28");
 title_sprite = Sprite(title_image);
 title_sprite.SetX(screen_width / 2 - title_image.GetWidth() / 2);
 title_sprite.SetY(screen_height / 2 - title_image.GetHeight() / 2 - 24);

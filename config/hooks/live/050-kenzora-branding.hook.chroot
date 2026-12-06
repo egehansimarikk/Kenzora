@@ -6,18 +6,16 @@ log() {
     printf '[kenzora:%s] %s\n' "$HOOK_NAME" "$*"
 }
 
-log "Kenzora 24.04 LTS marka kimliği (os-release, lsb-release, issue, GRUB, Plymouth) uygulanıyor..."
+log "Kenzora 13 (Trixie) marka kimliği (os-release, issue, GRUB, Plymouth) uygulanıyor..."
 
-# 1. /usr/lib/os-release ve /etc/os-release kimliği
 cat <<'EOF' > /usr/lib/os-release
+PRETTY_NAME="Kenzora 13 (Trixie)"
 NAME="Kenzora"
-PRETTY_NAME="Kenzora 24.04 LTS"
-VERSION="24.04 LTS (Noble)"
-VERSION_ID="24.04"
-VERSION_CODENAME=noble
-UBUNTU_CODENAME=noble
+VERSION_ID="13"
+VERSION="13 (Trixie)"
+VERSION_CODENAME=trixie
 ID=kenzora
-ID_LIKE="ubuntu debian"
+ID_LIKE=debian
 HOME_URL="https://kenzora.org/"
 SUPPORT_URL="https://kenzora.org/"
 BUG_REPORT_URL="https://kenzora.org/"
@@ -26,23 +24,11 @@ chmod 0644 /usr/lib/os-release
 ln -sf ../usr/lib/os-release /etc/os-release
 log "/usr/lib/os-release ve /etc/os-release güncellendi."
 
-# 2. /etc/lsb-release kimliği
-cat <<'EOF' > /etc/lsb-release
-DISTRIB_ID=Kenzora
-DISTRIB_RELEASE=24.04
-DISTRIB_CODENAME=noble
-DISTRIB_DESCRIPTION="Kenzora 24.04 LTS"
-EOF
-chmod 0644 /etc/lsb-release
-log "/etc/lsb-release güncellendi."
-
-# 3. /etc/issue ve /etc/issue.net metinleri
-printf 'Kenzora 24.04 LTS \\n \\l\n\n' > /etc/issue
-printf 'Kenzora 24.04 LTS\n' > /etc/issue.net
+printf 'Kenzora 13 (Trixie) \\n \\l\n\n' > /etc/issue
+printf 'Kenzora 13 (Trixie)\n' > /etc/issue.net
 chmod 0644 /etc/issue /etc/issue.net
 log "/etc/issue ve /etc/issue.net güncellendi."
 
-# 4. GRUB menü başlığı yapılandırmasını doğrula
 GRUB_CFG="/etc/default/grub.d/90-kenzora.cfg"
 if [[ ! -f "$GRUB_CFG" ]]; then
     log "HATA: GRUB marka dosyası bulunamadı: $GRUB_CFG" >&2
@@ -51,7 +37,6 @@ fi
 chmod 0644 "$GRUB_CFG"
 log "GRUB önyükleyici başlığı doğrulandı ($GRUB_CFG)."
 
-# 5. Kenzora Plymouth açılış temasını etkinleştir ve initramfs'i güncelle
 PLYMOUTH_THEME="/usr/share/plymouth/themes/kenzora/kenzora.plymouth"
 if [[ ! -f "$PLYMOUTH_THEME" ]]; then
     log "HATA: Kenzora Plymouth tema dosyası bulunamadı: $PLYMOUTH_THEME" >&2
@@ -68,6 +53,10 @@ update-alternatives --install \
 
 update-alternatives --set default.plymouth "$PLYMOUTH_THEME"
 log "Kenzora Plymouth teması varsayılan olarak ayarlandı (öncelik: 200)."
-log "Not: Hedef sistem initramfs görüntüsü build.sh tarafından güncellenecektir; canlı ISO casper/initrd iskeleti korunur."
 
-log "Kenzora marka kimliği yapılandırması tamamlandı."
+if command -v update-initramfs >/dev/null 2>&1 && compgen -G "/boot/initrd.img-*" >/dev/null; then
+    log "Plymouth teması için initramfs güncelleniyor..."
+    update-initramfs -u -k all
+fi
+
+log "Kenzora 13 (Trixie) marka kimliği yapılandırması tamamlandı."

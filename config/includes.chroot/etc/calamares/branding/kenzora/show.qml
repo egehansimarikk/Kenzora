@@ -28,7 +28,7 @@ Presentation {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Kenzora 24.04 LTS"
+                    text: "Kenzora 13 (Trixie)"
                     color: "#e6edf3"
                     font.pixelSize: 32
                     font.bold: true
@@ -39,7 +39,7 @@ Presentation {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
-                    text: "Snap içermeyen, temiz KDE Plasma masaüstü deneyimi. APT ve Flathub ile hızlı ve güvenilir uygulama yönetimi."
+                    text: "Debian 13 (Trixie) tabanlı, temiz ve performans odaklı Cinnamon masaüstü deneyimi. APT ve Flathub ile hızlı ve güvenilir uygulama yönetimi."
                     color: "#8b949e"
                     font.pixelSize: 16
                 }

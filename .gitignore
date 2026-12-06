@@ -3,6 +3,16 @@ work/
 build/
 out/
 cache/
+.build/
+chroot/
+binary/
+
+# live-build tarafından üretilen geçici yapılandırma dosyaları
+config/common
+config/bootstrap
+config/chroot
+config/binary
+config/source
 
 # ISO ve özet dosyaları
 *.iso

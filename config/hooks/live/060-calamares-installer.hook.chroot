@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HOOK_NAME="060-calamares-installer"
+log() {
+    printf '[kenzora:%s] %s\n' "$HOOK_NAME" "$*"
+}
+
+log "Calamares (calamares-settings-debian) Kenzora markalaması ve canlı masaüstü entegrasyonu yapılandırılıyor..."
+
+# 1. calamares-settings-debian varsayılan yapılandırma dosyalarını doğrula
+CALAMARES_CFG="/etc/calamares/settings.conf"
+UNPACKFS_CFG="/etc/calamares/modules/unpackfs.conf"
+
+if [[ ! -f "$CALAMARES_CFG" || ! -f "$UNPACKFS_CFG" ]]; then
+    log "HATA: calamares-settings-debian yapılandırma dosyaları bulunamadı!" >&2
+    exit 1
+fi
+
+if ! grep -q "/run/live/medium/live/filesystem.squashfs" "$UNPACKFS_CFG"; then
+    log "HATA: $UNPACKFS_CFG içinde /run/live/medium/live/filesystem.squashfs yolu bulunamadı!" >&2
+    exit 1
+fi
+log "calamares-settings-debian unpackfs yolu (/run/live/medium/live/filesystem.squashfs) doğrulandı."
+
+# 2. Kenzora marka dosyalarını doğrula ve settings.conf içinde yalnızca branding değerini güncelle
+BRANDING_FILES=(
+    "/etc/calamares/branding/kenzora/branding.desc"
+    "/etc/calamares/branding/kenzora/logo.svg"
+    "/etc/calamares/branding/kenzora/show.qml"
+)
+
+for bf in "${BRANDING_FILES[@]}"; do
+    if [[ ! -f "$bf" ]]; then
+        log "HATA: Kenzora Calamares marka dosyası eksik: $bf" >&2
+        exit 1
+    fi
+    chmod 0644 "$bf"
+done
+
+if grep -Eq '^branding:' "$CALAMARES_CFG"; then
+    sed -i -E 's|^branding:[[:space:]]*.*|branding: kenzora|' "$CALAMARES_CFG"
+else
+    printf '\nbranding: kenzora\n' >> "$CALAMARES_CFG"
+fi
+log "$CALAMARES_CFG içinde branding: kenzora uygulandı (modül akışı ve LightDM temizliği korundu)."
+
+# 3. LightDM + Slick Greeter ve live-config yapılandırmasını doğrula
+if [[ ! -x /usr/sbin/lightdm ]]; then
+    log "HATA: /usr/sbin/lightdm bulunamadı!" >&2
+    exit 1
+fi
+
+chmod 0644 /etc/lightdm/lightdm.conf.d/50-kenzora-greeter.conf
+chmod 0644 /etc/live/config.conf.d/10-kenzora.conf
+
+mkdir -p /etc/X11
+printf '/usr/sbin/lightdm\n' > /etc/X11/default-display-manager
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable lightdm.service || true
+fi
+log "LightDM ve Slick Greeter yapılandırması doğrulandı."
+
+# 4. Calamares uygulama başlatıcısını Kenzora başlığıyla güncelle ve masaüstü trust betiğini hazırla
+UPDATED_DESKTOP=false
+for desktop_src in \
+    /usr/share/applications/calamares-install-debian.desktop \
+    /usr/share/applications/install-debian.desktop; do
+    if [[ -f "$desktop_src" ]]; then
+        sed -i -E \
+            -e 's|^Name=.*|Name=Kenzora Kur (Install Kenzora)|' \
+            -e 's|^Name\[tr\]=.*|Name[tr]=Kenzora Kur|' \
+            -e 's|^Name\[en\]=.*|Name[en]=Install Kenzora|' \
+            -e 's|^Comment=.*|Comment=Kenzora 13 (Trixie) işletim sistemini diske kurun|' \
+            "$desktop_src"
+        chmod 0644 "$desktop_src"
+        UPDATED_DESKTOP=true
+        log "Calamares başlatıcısı Kenzora başlığıyla güncellendi: $desktop_src"
+    fi
+done
+
+if [[ "$UPDATED_DESKTOP" == false ]]; then
+    cat <<'EOF' > /usr/share/applications/kenzora-install.desktop
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Kenzora Kur (Install Kenzora)
+Name[tr]=Kenzora Kur
+Name[en]=Install Kenzora
+GenericName=System Installer
+GenericName[tr]=Sistem Kurulum Aracı
+Comment=Kenzora 13 (Trixie) işletim sistemini diske kurun
+Comment[en]=Install Kenzora 13 (Trixie) to your disk
+Exec=pkexec calamares
+Icon=calamares
+Terminal=false
+StartupNotify=true
+Categories=System;
+Keywords=install;calamares;kenzora;setup;
+EOF
+    chmod 0644 /usr/share/applications/kenzora-install.desktop
+    log "Calamares başlatıcısı oluşturuldu: /usr/share/applications/kenzora-install.desktop"
+fi
+
+chmod 0755 /usr/local/bin/kenzora-calamares-desktop
+chmod 0644 /etc/xdg/autostart/kenzora-calamares-desktop.desktop
+
+log "Canlı oturum Calamares masaüstü kısayolu (chmod +x ve GIO trusted) yapılandırıldı."
+log "Calamares entegrasyonu tamamlandı."

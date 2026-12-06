@@ -1,0 +1,84 @@
+# Kenzora 13 (Debian Trixie + Cinnamon Desktop) — Paket Listesi
+
+# Canlı sistem & kurulum
+live-boot
+live-config
+live-config-systemd
+calamares
+calamares-settings-debian
+sudo
+locales
+zstd
+dbus-user-session
+
+# Kurulum için BIOS ve UEFI GRUB önyükleyici ve dosya sistemi araçları
+grub-pc-bin
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+efibootmgr
+os-prober
+dosfstools
+btrfs-progs
+cryptsetup
+lvm2
+
+# Masaüstü & giriş yöneticisi
+task-cinnamon-desktop
+cinnamon
+nemo
+lightdm
+slick-greeter
+papirus-icon-theme
+plymouth
+plymouth-themes
+plymouth-label
+
+# Donanım & sürücüler (main + non-free-firmware)
+linux-image-amd64
+firmware-linux
+firmware-linux-free
+firmware-linux-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-amd-graphics
+firmware-sof-signed
+mesa-vulkan-drivers
+
+# Ağ, ses & güvenlik
+network-manager
+network-manager-gnome
+bluez
+blueman
+pipewire-audio
+wireplumber
+pipewire-alsa
+pipewire-pulse
+pipewire-jack
+libspa-0.2-bluetooth
+alsa-utils
+rtkit
+ufw
+gufw
+cups
+system-config-printer
+
+# Son kullanıcı uygulamaları & Flatpak
+flatpak
+gnome-software
+gnome-software-plugin-flatpak
+firefox-esr
+vlc
+libreoffice-writer
+libreoffice-calc
+libreoffice-gtk3
+gparted
+timeshift
+curl
+git
+htop
+btop
+p7zip-full
+unrar-free
+fonts-noto
+fonts-noto-color-emoji

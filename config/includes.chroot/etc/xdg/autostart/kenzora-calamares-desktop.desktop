@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Kenzora Live Installer Shortcut Setup
+Exec=/usr/local/bin/kenzora-calamares-desktop
+OnlyShowIn=X-Cinnamon;Cinnamon;GNOME;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

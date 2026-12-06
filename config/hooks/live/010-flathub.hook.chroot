@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HOOK_NAME="010-flathub"
+log() {
+    printf '[kenzora:%s] %s\n' "$HOOK_NAME" "$*"
+}
+
+log "Sistem düzeyinde Flatpak / Flathub deposu yapılandırılıyor..."
+
+if ! command -v flatpak >/dev/null 2>&1; then
+    log "HATA: flatpak komutu bulunamadı!" >&2
+    exit 1
+fi
+
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+if ! flatpak remotes --system --columns=name | grep -qx "flathub"; then
+    log "HATA: Flathub deposu sistem düzeyinde doğrulanamadı!" >&2
+    exit 1
+fi
+
+log "Flathub deposu sistem düzeyinde başarıyla yapılandırıldı."

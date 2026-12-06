@@ -11,13 +11,13 @@ sidebar: widget
 navigation: widget
 
 strings:
-  productName:         Kenzora 24.04 LTS
+  productName:         Kenzora 13
   shortProductName:    Kenzora
-  version:             24.04 LTS
-  shortVersion:        24.04
-  versionedName:       Kenzora 24.04 LTS
-  shortVersionedName:  Kenzora 24.04
-  bootloaderEntryName: Kenzora 24.04 LTS
+  version:             13 (Trixie)
+  shortVersion:        13
+  versionedName:       Kenzora 13 (Trixie)
+  shortVersionedName:  Kenzora 13
+  bootloaderEntryName: Kenzora 13
   productUrl:          https://kenzora.org/
   supportUrl:          https://kenzora.org/
 
