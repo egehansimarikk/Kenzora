@@ -1,4 +1,4 @@
-# Kenzora — Ağ ve Bluetooth Altyapısı
+# Kenzora — Ağ, Güvenlik Duvarı, Bluetooth ve Yazıcı Altyapısı
 network-manager
 wpasupplicant
 iproute2
@@ -6,5 +6,8 @@ iputils-ping
 dnsutils
 rfkill
 ufw
+gufw
 bluez
 bluedevil
+cups
+system-config-printer

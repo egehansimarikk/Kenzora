@@ -1,10 +1,12 @@
 # Kenzora — Temel Sistem, Çekirdek ve Canlı Ortam Paketleri
 linux-generic
 linux-image-generic
+initramfs-tools
+zstd
 systemd-sysv
 casper
 
-# Temel sistem araçları ve güvenlik
+# Temel sistem araçları, arşiv ve güvenlik
 sudo
 locales
 dbus
@@ -19,8 +21,11 @@ pciutils
 bash-completion
 nano
 htop
+btop
+unrar
+p7zip-full
 
-# Donanım firmware desteği
+# Donanım firmware desteği (Wi-Fi, Bluetooth, GPU ve ses)
 linux-firmware
 firmware-sof-signed
 

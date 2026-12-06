@@ -198,7 +198,8 @@ deb ${MIRROR_SECURITY} ${UBUNTU_CODENAME}-security main restricted universe mult
 EOF
 
     log_info "config/includes.chroot/ dosyaları ve nosnap.pref chroot içine kopyalanıyor..."
-    cp -a "${CONFIG_SRC}/includes.chroot/." "${CHROOT_DIR}/"
+    cp -a --no-preserve=ownership "${CONFIG_SRC}/includes.chroot/." "${CHROOT_DIR}/"
+    chown root:root "${CHROOT_DIR}"
 
     if [[ ! -f "${CHROOT_DIR}/etc/apt/preferences.d/nosnap.pref" ]]; then
         log_error "nosnap.pref chroot içine kopyalanamadı!"
@@ -264,7 +265,8 @@ install_packages() {
 
     # Paket kurulumunun üzerine yazabileceği özel yapılandırmaları tekrar senkronize et
     log_info "config/includes.chroot/ dosyaları paket kurulumu sonrası tekrar senkronize ediliyor..."
-    cp -a "${CONFIG_SRC}/includes.chroot/." "${CHROOT_DIR}/"
+    cp -a --no-preserve=ownership "${CONFIG_SRC}/includes.chroot/." "${CHROOT_DIR}/"
+    chown root:root "${CHROOT_DIR}"
 }
 
 run_hooks() {
@@ -294,31 +296,94 @@ run_hooks() {
 }
 
 regenerate_initramfs() {
-    log_info "initramfs-tools modülleri (overlay, squashfs, iso9660) ekleniyor ve initramfs yenileniyor..."
+    log_info "initramfs-tools yapılandırması (MODULES=most) ve canlı sistem modülleri hazırlanıyor..."
+    local initramfs_conf="${CHROOT_DIR}/etc/initramfs-tools/initramfs.conf"
     local modules_file="${CHROOT_DIR}/etc/initramfs-tools/modules"
     local mod
 
-    mkdir -p "$(dirname "$modules_file")"
-    touch "$modules_file"
+    mkdir -p "${CHROOT_DIR}/etc/initramfs-tools/conf.d"
+    if [[ -f "$initramfs_conf" ]]; then
+        if grep -Eq '^#?MODULES=' "$initramfs_conf"; then
+            sed -i -E 's|^#?MODULES=.*|MODULES=most|' "$initramfs_conf"
+        else
+            printf '\nMODULES=most\n' >> "$initramfs_conf"
+        fi
+    else
+        printf 'MODULES=most\n' > "$initramfs_conf"
+    fi
 
-    for mod in overlay squashfs iso9660; do
+    # conf.d altında MODULES=dep ezmesi varsa temizle ve MODULES=most zorla
+    cat > "${CHROOT_DIR}/etc/initramfs-tools/conf.d/99-kenzora-live.conf" <<'EOF'
+# Kenzora — Canlı ISO ve donanım uyumluluğu için tam modül kümesi
+MODULES=most
+EOF
+    chmod 0644 "${CHROOT_DIR}/etc/initramfs-tools/conf.d/99-kenzora-live.conf"
+    log_info "  [OK] MODULES=most yapılandırması zorlandı."
+
+    touch "$modules_file"
+    for mod in overlay squashfs loop isofs iso9660 nls_utf8 nls_cp437; do
         if ! grep -qx "$mod" "$modules_file"; then
             printf '%s\n' "$mod" >> "$modules_file"
             log_info "  + Modül eklendi: ${mod} -> /etc/initramfs-tools/modules"
         fi
     done
 
-    local kdir kver
+    local kdir kver built_count=0
+    local overlay_mod initrd_path initrd_list
     for kdir in "${CHROOT_DIR}/lib/modules/"*; do
-        if [[ -d "$kdir" ]]; then
-            kver="$(basename "$kdir")"
-            log_info "  -> depmod -a ${kver} çalıştırılıyor..."
-            run_in_chroot depmod -a "$kver"
+        [[ -d "$kdir" ]] || continue
+        kver="$(basename "$kdir")"
+
+        overlay_mod="$(find "$kdir" -type f -name 'overlay.ko*' | head -n 1 || true)"
+        if [[ -z "$overlay_mod" ]]; then
+            log_error "Çekirdek ${kver} içinde overlay.ko* modülü bulunamadı (${kdir})!"
+            exit 1
         fi
+        log_info "  [OK] Çekirdek ${kver} overlay modülü mevcut: ${overlay_mod#"${CHROOT_DIR}"}"
+
+        log_info "  -> depmod -a ${kver} çalıştırılıyor..."
+        run_in_chroot depmod -a "$kver"
+
+        initrd_path="/boot/initrd.img-${kver}"
+        rm -f "${CHROOT_DIR}${initrd_path}" "${CHROOT_DIR}${initrd_path}.bak"
+
+        log_info "  -> update-initramfs -c -k ${kver} ile initrd sıfırdan oluşturuluyor..."
+        run_in_chroot update-initramfs -c -k "$kver"
+
+        if [[ ! -f "${CHROOT_DIR}${initrd_path}" ]]; then
+            log_error "Initrd oluşturulamadı: ${initrd_path}"
+            exit 1
+        fi
+
+        log_info "  -> lsinitramfs ile ${initrd_path} içeriği doğrulanıyor..."
+        initrd_list="$(run_in_chroot lsinitramfs "$initrd_path")"
+
+        if ! grep -Eq 'overlay\.ko(\.(zst|xz|gz))?$' <<< "$initrd_list"; then
+            log_error "KRİTİK HATA: ${initrd_path} içinde overlay.ko* modülü bulunamadı!"
+            exit 1
+        fi
+        if ! grep -Eq 'squashfs\.ko(\.(zst|xz|gz))?$' <<< "$initrd_list"; then
+            log_error "KRİTİK HATA: ${initrd_path} içinde squashfs.ko* modülü bulunamadı!"
+            exit 1
+        fi
+        if ! grep -Eq 'scripts/casper$' <<< "$initrd_list"; then
+            log_error "KRİTİK HATA: ${initrd_path} içinde casper betiği bulunamadı!"
+            exit 1
+        fi
+        if ! grep -Eq 'modules\.dep$' <<< "$initrd_list"; then
+            log_error "KRİTİK HATA: ${initrd_path} içinde modules.dep bulunamadı!"
+            exit 1
+        fi
+
+        log_info "  [OK] Initrd doğrulandı (${kver}):"
+        grep -E '(overlay|squashfs|isofs|loop)\.ko(\.(zst|xz|gz))?$|scripts/casper$|sbin/modprobe$' <<< "$initrd_list" | sed 's/^/        /' || true
+        built_count=$((built_count + 1))
     done
 
-    log_info "  -> update-initramfs -u -k all çalıştırılıyor..."
-    run_in_chroot update-initramfs -u -k all
+    if [[ "$built_count" -eq 0 ]]; then
+        log_error "${CHROOT_DIR}/lib/modules/ altında hiçbir çekirdek modül dizini bulunamadı!"
+        exit 1
+    fi
 }
 
 cleanup_chroot() {
@@ -347,22 +412,37 @@ cleanup_chroot() {
 }
 
 build_squashfs_and_casper() {
-    log_info "Çekirdek (vmlinuz) ve initrd dosyaları work/iso/casper/ içine kopyalanıyor..."
-    local kernel_src initrd_src
+    log_info "Çekirdek (vmlinuz) ve eşleşen initrd dosyaları work/iso/casper/ içine kopyalanıyor..."
+    local kernel_src kernel_base kver initrd_src
 
     kernel_src="$(find "${CHROOT_DIR}/boot" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail -n 1 || true)"
-    initrd_src="$(find "${CHROOT_DIR}/boot" -maxdepth 1 -type f -name 'initrd.img-*' | sort -V | tail -n 1 || true)"
-
-    if [[ -z "$kernel_src" || -z "$initrd_src" ]]; then
-        log_error "${CHROOT_DIR}/boot içinde çekirdek (vmlinuz-*) veya initrd (initrd.img-*) bulunamadı!"
+    if [[ -z "$kernel_src" ]]; then
+        log_error "${CHROOT_DIR}/boot içinde çekirdek (vmlinuz-*) bulunamadı!"
         ls -la "${CHROOT_DIR}/boot" >&2 || true
         exit 1
     fi
 
-    log_info "  Çekirdek: $(basename "$kernel_src") -> casper/vmlinuz"
-    log_info "  Initrd:   $(basename "$initrd_src") -> casper/initrd"
+    kernel_base="$(basename "$kernel_src")"
+    kver="${kernel_base#vmlinuz-}"
+    initrd_src="${CHROOT_DIR}/boot/initrd.img-${kver}"
+
+    if [[ ! -f "$initrd_src" ]]; then
+        log_error "Seçilen çekirdek (${kernel_base}) ile eşleşen initrd bulunamadı: ${initrd_src}"
+        ls -la "${CHROOT_DIR}/boot" >&2 || true
+        exit 1
+    fi
+
+    if [[ ! -d "${CHROOT_DIR}/lib/modules/${kver}" ]]; then
+        log_error "Seçilen çekirdek (${kver}) için /lib/modules/${kver} dizini bulunamadı!"
+        exit 1
+    fi
+
+    log_info "  Çekirdek sürümü: ${kver}"
+    log_info "  Çekirdek:        ${kernel_base} -> casper/vmlinuz"
+    log_info "  Initrd:          initrd.img-${kver} -> casper/initrd"
     cp "$kernel_src" "${CASPER_DIR}/vmlinuz"
     cp "$initrd_src" "${CASPER_DIR}/initrd"
+    ls -lh "${CASPER_DIR}/vmlinuz" "${CASPER_DIR}/initrd"
 
     log_info "filesystem.size hesaplanıyor..."
     du -sx --block-size=1 "$CHROOT_DIR" | cut -f1 > "${CASPER_DIR}/filesystem.size"

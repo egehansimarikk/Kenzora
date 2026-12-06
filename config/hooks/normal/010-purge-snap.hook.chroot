@@ -48,4 +48,27 @@ else
     exit 1
 fi
 
-log "snapd temizliği ve Flathub yapılandırması tamamlandı."
+# 5. Snap'siz yerel Firefox (.deb) kurulumu (Mozilla resmi APT deposu)
+log "Mozilla resmi APT deposu yapılandırılıyor ve yerel Firefox (.deb) kuruluyor..."
+install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg \
+    -o /etc/apt/keyrings/packages.mozilla.org.asc
+chmod 0644 /etc/apt/keyrings/packages.mozilla.org.asc
+
+cat <<'EOF' > /etc/apt/sources.list.d/mozilla.list
+deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main
+EOF
+chmod 0644 /etc/apt/sources.list.d/mozilla.list
+
+cat <<'EOF' > /etc/apt/preferences.d/mozilla
+Package: *
+Pin: origin packages.mozilla.org
+Pin-Priority: 1000
+EOF
+chmod 0644 /etc/apt/preferences.d/mozilla
+
+apt-get update
+apt-get install -y firefox
+log "Yerel Firefox (.deb) başarıyla kuruldu (snapd olmadan)."
+
+log "snapd temizliği, Flathub ve Firefox yapılandırması tamamlandı."

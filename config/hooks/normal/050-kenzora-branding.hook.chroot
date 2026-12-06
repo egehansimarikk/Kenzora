@@ -68,10 +68,6 @@ update-alternatives --install \
 
 update-alternatives --set default.plymouth "$PLYMOUTH_THEME"
 log "Kenzora Plymouth teması varsayılan olarak ayarlandı (öncelik: 200)."
-
-if command -v update-initramfs >/dev/null 2>&1; then
-    log "Kenzora Plymouth temasını gömmek için initramfs güncelleniyor..."
-    update-initramfs -u -k all
-fi
+log "Not: initramfs tüm kancalar bittikten sonra build.sh tarafından sıfırdan (update-initramfs -c) oluşturulacaktır."
 
 log "Kenzora marka kimliği yapılandırması tamamlandı."

@@ -1,6 +1,19 @@
 # Kenzora — Varsayılan Masaüstü Ortamı (KDE Plasma / Kubuntu Desktop)
 kubuntu-desktop
+plasma-desktop
 sddm
+sddm-theme-breeze
+kwin-x11
+kwin-wayland
+plasma-nm
+plasma-pa
+powerdevil
+kscreen
+kde-config-screenlocker
+polkit-kde-agent-1
+xdg-desktop-portal-kde
+
+# Son kullanıcı KDE ve multimedya uygulamaları
 konsole
 dolphin
 kate
