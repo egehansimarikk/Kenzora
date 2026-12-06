@@ -1,4 +1,5 @@
 # Kenzora — Temel Sistem, Çekirdek ve Canlı Ortam Paketleri
+linux-generic
 linux-image-generic
 systemd-sysv
 casper

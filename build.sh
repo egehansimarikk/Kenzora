@@ -293,6 +293,34 @@ run_hooks() {
     log_info "Tüm chroot kancaları başarıyla tamamlandı."
 }
 
+regenerate_initramfs() {
+    log_info "initramfs-tools modülleri (overlay, squashfs, iso9660) ekleniyor ve initramfs yenileniyor..."
+    local modules_file="${CHROOT_DIR}/etc/initramfs-tools/modules"
+    local mod
+
+    mkdir -p "$(dirname "$modules_file")"
+    touch "$modules_file"
+
+    for mod in overlay squashfs iso9660; do
+        if ! grep -qx "$mod" "$modules_file"; then
+            printf '%s\n' "$mod" >> "$modules_file"
+            log_info "  + Modül eklendi: ${mod} -> /etc/initramfs-tools/modules"
+        fi
+    done
+
+    local kdir kver
+    for kdir in "${CHROOT_DIR}/lib/modules/"*; do
+        if [[ -d "$kdir" ]]; then
+            kver="$(basename "$kdir")"
+            log_info "  -> depmod -a ${kver} çalıştırılıyor..."
+            run_in_chroot depmod -a "$kver"
+        fi
+    done
+
+    log_info "  -> update-initramfs -u -k all çalıştırılıyor..."
+    run_in_chroot update-initramfs -u -k all
+}
+
 cleanup_chroot() {
     log_info "filesystem.manifest üretiliyor..."
     run_in_chroot dpkg-query -W --showformat='${Package} ${Version}\n' > "${CASPER_DIR}/filesystem.manifest"
@@ -319,7 +347,7 @@ cleanup_chroot() {
 }
 
 build_squashfs_and_casper() {
-    log_info "Çekirdek (vmlinuz) ve initrd.img dosyaları work/iso/casper/ içine kopyalanıyor..."
+    log_info "Çekirdek (vmlinuz) ve initrd dosyaları work/iso/casper/ içine kopyalanıyor..."
     local kernel_src initrd_src
 
     kernel_src="$(find "${CHROOT_DIR}/boot" -maxdepth 1 -type f -name 'vmlinuz-*' | sort -V | tail -n 1 || true)"
@@ -332,9 +360,9 @@ build_squashfs_and_casper() {
     fi
 
     log_info "  Çekirdek: $(basename "$kernel_src") -> casper/vmlinuz"
-    log_info "  Initrd:   $(basename "$initrd_src") -> casper/initrd.img"
+    log_info "  Initrd:   $(basename "$initrd_src") -> casper/initrd"
     cp "$kernel_src" "${CASPER_DIR}/vmlinuz"
-    cp "$initrd_src" "${CASPER_DIR}/initrd.img"
+    cp "$initrd_src" "${CASPER_DIR}/initrd"
 
     log_info "filesystem.size hesaplanıyor..."
     du -sx --block-size=1 "$CHROOT_DIR" | cut -f1 > "${CASPER_DIR}/filesystem.size"
@@ -357,8 +385,8 @@ build_hybrid_iso() {
         exit 1
     fi
 
-    if [[ ! -f "${CASPER_DIR}/vmlinuz" || ! -f "${CASPER_DIR}/initrd.img" ]]; then
-        log_error "Casper dizininde vmlinuz veya initrd.img bulunamadı!"
+    if [[ ! -f "${CASPER_DIR}/vmlinuz" || ! -f "${CASPER_DIR}/initrd" ]]; then
+        log_error "Casper dizininde vmlinuz veya initrd bulunamadı!"
         ls -la "$CASPER_DIR" >&2 || true
         exit 1
     fi
@@ -385,13 +413,13 @@ set menu_color_highlight=black/light-gray
 menuentry "Try or Install ${DISTRO_NAME} ${DISTRO_VERSION} LTS" {
     set gfxpayload=keep
     linux /casper/vmlinuz boot=casper quiet splash ---
-    initrd /casper/initrd.img
+    initrd /casper/initrd
 }
 
 menuentry "${DISTRO_NAME} ${DISTRO_VERSION} LTS (Safe Graphics)" {
     set gfxpayload=keep
     linux /casper/vmlinuz boot=casper nomodeset ---
-    initrd /casper/initrd.img
+    initrd /casper/initrd
 }
 
 if [ "\${grub_platform}" = "efi" ]; then
@@ -449,6 +477,7 @@ main() {
     mount_chroot
     install_packages
     run_hooks
+    regenerate_initramfs
     cleanup_chroot
     build_squashfs_and_casper
     build_hybrid_iso
