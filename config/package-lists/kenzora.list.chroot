@@ -1,4 +1,4 @@
-# Kenzora 13 (Debian Trixie + Cinnamon Desktop) — Paket Listesi
+# Kenzora 13 (Debian Trixie + Budgie Desktop) — Paket Listesi
 
 # Canlı sistem & kurulum
 live-boot
@@ -24,12 +24,28 @@ cryptsetup
 lvm2
 
 # Masaüstü & giriş yöneticisi
-task-cinnamon-desktop
-cinnamon
-nemo
+budgie-desktop
+budgie-desktop-environment
+budgie-indicator-applet
+budgie-appmenu-applet
+gnome-terminal
+nautilus
+file-roller
+eog
+evince
+gnome-system-monitor
+gnome-screenshot
+gnome-control-center
+xdg-desktop-portal-gtk
 lightdm
 slick-greeter
+arc-theme
 papirus-icon-theme
+bibata-cursor-theme
+fonts-inter
+fonts-jetbrains-mono
+fastfetch
+dconf-cli
 plymouth
 plymouth-themes
 plymouth-label

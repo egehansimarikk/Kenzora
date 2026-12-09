@@ -39,7 +39,7 @@ Presentation {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
-                    text: "Debian 13 (Trixie) tabanlı, temiz ve performans odaklı Cinnamon masaüstü deneyimi. APT ve Flathub ile hızlı ve güvenilir uygulama yönetimi."
+                    text: "Debian 13 (Trixie) tabanlı, temiz ve performans odaklı Budgie masaüstü deneyimi. APT ve Flathub ile hızlı ve güvenilir uygulama yönetimi."
                     color: "#8b949e"
                     font.pixelSize: 16
                 }

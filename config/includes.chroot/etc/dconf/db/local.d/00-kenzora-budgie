@@ -1,0 +1,35 @@
+[org/gnome/desktop/interface]
+gtk-theme='Arc-Dark'
+icon-theme='Papirus-Dark'
+cursor-theme='Bibata-Modern-Classic'
+color-scheme='prefer-dark'
+font-name='Inter 10'
+document-font-name='Inter 10'
+monospace-font-name='JetBrains Mono 10'
+
+[org/gnome/desktop/wm/preferences]
+theme='Arc-Dark'
+titlebar-font='Inter Bold 10'
+button-layout=':minimize,maximize,close'
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/kenzora/kenzora-13-default.svg'
+picture-uri-dark='file:///usr/share/backgrounds/kenzora/kenzora-13-default.svg'
+picture-options='zoom'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/kenzora/kenzora-13-default.svg'
+picture-options='zoom'
+
+[com/solus-project/budgie-panel]
+builtin-theme=false
+dark-theme=true
+
+[com/solus-project/budgie-raven]
+show-power-strip=true
+allow-volume-overdrive=false
+show-sound-output-widget=true
+show-sound-input-widget=true
+
+[org/buddiesofbudgie/budgie-desktop-view]
+show=true

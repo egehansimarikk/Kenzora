@@ -5,7 +5,7 @@ set -euo pipefail
 # Lisans: GPL-3.0
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-ISO_PATH="${SCRIPT_DIR}/out/kenzora-13-cinnamon-amd64.iso"
+ISO_PATH="${SCRIPT_DIR}/out/kenzora-13-budgie-amd64.iso"
 RAM_MB=4096
 CPUS=4
 USE_UEFI=false
@@ -27,7 +27,7 @@ usage() {
 Kullanım: $0 [SEÇENEKLER]
 
 Seçenekler:
-  --iso <yol>   Test edilecek ISO dosyasının yolu (varsayılan: out/kenzora-13-cinnamon-amd64.iso)
+  --iso <yol>   Test edilecek ISO dosyasının yolu (varsayılan: out/kenzora-13-budgie-amd64.iso)
   --ram <MB>    Sanal makine belleği (varsayılan: 4096)
   --cpus <N>    Sanal CPU çekirdek sayısı (varsayılan: 4)
   --uefi        OVMF kullanarak UEFI modunda başlat

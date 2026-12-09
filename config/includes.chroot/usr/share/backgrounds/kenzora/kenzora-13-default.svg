@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160">
+  <defs>
+    <linearGradient id="bg-base" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="45%" stop-color="#0d1326"/>
+      <stop offset="78%" stop-color="#17193b"/>
+      <stop offset="100%" stop-color="#0a0e1a"/>
+    </linearGradient>
+
+    <radialGradient id="glow-primary" cx="68%" cy="32%" r="52%">
+      <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#1f6feb" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#070b14" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glow-secondary" cx="24%" cy="76%" r="48%">
+      <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.24"/>
+      <stop offset="55%" stop-color="#2563eb" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#070b14" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="ribbon-a" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1f6feb" stop-opacity="0.0"/>
+      <stop offset="35%" stop-color="#3b82f6" stop-opacity="0.22"/>
+      <stop offset="70%" stop-color="#6366f1" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.0"/>
+    </linearGradient>
+
+    <linearGradient id="ribbon-b" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.0"/>
+      <stop offset="45%" stop-color="#58a6ff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.0"/>
+    </linearGradient>
+
+    <linearGradient id="line-accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#58a6ff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#818cf8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#58a6ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base gradient -->
+  <rect width="3840" height="2160" fill="url(#bg-base)"/>
+  <rect width="3840" height="2160" fill="url(#glow-primary)"/>
+  <rect width="3840" height="2160" fill="url(#glow-secondary)"/>
+
+  <!-- Minimal geometric facets -->
+  <polygon points="0,1620 1740,740 3840,1280 3840,2160 0,2160" fill="url(#ribbon-a)" opacity="0.55"/>
+  <polygon points="620,0 2420,980 3840,220 3840,0" fill="url(#ribbon-b)" opacity="0.5"/>
+  <polygon points="1220,2160 2780,760 3840,1360 3840,2160" fill="#111833" opacity="0.32"/>
+
+  <!-- Crisp geometric lines -->
+  <g fill="none" stroke-linecap="round">
+    <line x1="0" y1="1620" x2="2960" y2="140" stroke="url(#line-accent)" stroke-width="2.5" opacity="0.75"/>
+    <line x1="560" y1="2160" x2="3520" y2="680" stroke="url(#line-accent)" stroke-width="2" opacity="0.55"/>
+    <line x1="1120" y1="2160" x2="3840" y2="800" stroke="#58a6ff" stroke-width="1.5" opacity="0.2"/>
+    <line x1="420" y1="0" x2="2740" y2="2160" stroke="#818cf8" stroke-width="1.5" opacity="0.16"/>
+    <line x1="1280" y1="0" x2="3600" y2="2160" stroke="#38bdf8" stroke-width="1.2" opacity="0.14"/>
+
+    <!-- Concentric minimal geometric rings near center-right focal intersection -->
+    <circle cx="2420" cy="960" r="360" stroke="#6366f1" stroke-width="1.5" opacity="0.16"/>
+    <circle cx="2420" cy="960" r="540" stroke="#3b82f6" stroke-width="1.2" opacity="0.11"/>
+    <circle cx="2420" cy="960" r="760" stroke="#8b5cf6" stroke-width="1" opacity="0.08"/>
+
+    <!-- Minimal diamond frame -->
+    <polygon points="2420,560 2820,960 2420,1360 2020,960" stroke="#818cf8" stroke-width="1.5" opacity="0.22"/>
+    <polygon points="2420,680 2700,960 2420,1240 2140,960" stroke="#58a6ff" stroke-width="1.2" opacity="0.18"/>
+  </g>
+
+  <!-- Subtle Kenzora geometric mark watermark -->
+  <g transform="translate(2340, 880)" opacity="0.16">
+    <rect x="0" y="0" width="160" height="160" rx="30" fill="none" stroke="#818cf8" stroke-width="3"/>
+    <path d="M46 38h18v38l35-38h22L82 79l41 43h-21L64 83v39H46V38z" fill="#c7d2fe"/>
+  </g>
+</svg>

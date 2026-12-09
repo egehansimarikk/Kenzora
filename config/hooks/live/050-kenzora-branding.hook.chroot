@@ -59,4 +59,56 @@ if command -v update-initramfs >/dev/null 2>&1 && compgen -G "/boot/initrd.img-*
     update-initramfs -u -k all
 fi
 
+BRANDING_ASSETS=(
+    "/usr/share/backgrounds/kenzora/kenzora-13-default.svg"
+    "/usr/share/backgrounds/kenzora/kenzora-13-default.png"
+    "/usr/share/icons/hicolor/scalable/apps/kenzora-logo.svg"
+    "/etc/lightdm/slick-greeter.conf"
+    "/etc/dconf/profile/user"
+    "/etc/dconf/db/local.d/00-kenzora-budgie"
+    "/etc/skel/.config/gtk-3.0/settings.ini"
+    "/etc/skel/.config/gtk-4.0/settings.ini"
+)
+
+for asset in "${BRANDING_ASSETS[@]}"; do
+    if [[ ! -f "$asset" ]]; then
+        log "HATA: Gerekli Kenzora görsel kimlik dosyası eksik: $asset" >&2
+        exit 1
+    fi
+    chmod 0644 "$asset"
+done
+log "Duvar kağıdı, amblem, Slick Greeter, dconf ve GTK varsayılan dosyaları doğrulandı."
+
+if ! command -v dconf >/dev/null 2>&1; then
+    log "HATA: dconf komutu bulunamadı (dconf-cli paketini doğrulayın)!" >&2
+    exit 1
+fi
+dconf update
+log "Sistem geneli dconf veritabanı güncellendi (dconf update)."
+
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true
+    log "Hicolor simge önbelleği güncellendi."
+fi
+
+SKEL_BASHRC="/etc/skel/.bashrc"
+touch "$SKEL_BASHRC"
+chmod 0644 "$SKEL_BASHRC"
+if ! grep -q "Kenzora fastfetch" "$SKEL_BASHRC"; then
+    cat <<'EOF' >> "$SKEL_BASHRC"
+
+# Kenzora fastfetch — etkileşimli terminal açılış özeti
+case $- in
+    *i*)
+        if command -v fastfetch >/dev/null 2>&1; then
+            fastfetch
+        fi
+        ;;
+esac
+EOF
+    log "/etc/skel/.bashrc içine etkileşimli fastfetch açılış bloğu eklendi."
+else
+    log "/etc/skel/.bashrc içindeki fastfetch bloğu zaten mevcut."
+fi
+
 log "Kenzora 13 (Trixie) marka kimliği yapılandırması tamamlandı."

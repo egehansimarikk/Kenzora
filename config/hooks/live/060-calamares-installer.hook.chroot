@@ -51,7 +51,12 @@ if [[ ! -x /usr/sbin/lightdm ]]; then
     exit 1
 fi
 
-chmod 0644 /etc/lightdm/lightdm.conf.d/50-kenzora-greeter.conf
+if [[ ! -f /etc/lightdm/slick-greeter.conf ]]; then
+    log "HATA: /etc/lightdm/slick-greeter.conf bulunamadı!" >&2
+    exit 1
+fi
+
+chmod 0644 /etc/lightdm/lightdm.conf.d/50-kenzora-greeter.conf /etc/lightdm/slick-greeter.conf
 chmod 0644 /etc/live/config.conf.d/10-kenzora.conf
 
 mkdir -p /etc/X11

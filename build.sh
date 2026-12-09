@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Kenzora 13 (Debian Trixie + Cinnamon) — Saf live-build ISO Derleme Betiği
+# Kenzora 13 (Debian Trixie + Budgie) — Saf live-build ISO Derleme Betiği
 # Lisans: GPL-3.0
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,7 +13,7 @@ DISTRO_NAME="Kenzora"
 DISTRO_VERSION="13"
 DEBIAN_CODENAME="trixie"
 ARCH="amd64"
-ISO_FILENAME="kenzora-13-cinnamon-amd64.iso"
+ISO_FILENAME="kenzora-13-budgie-amd64.iso"
 ISO_OUTPUT="${OUT_DIR}/${ISO_FILENAME}"
 
 CHECK_ONLY=false
@@ -173,7 +173,7 @@ configure_live_build() {
         --binary-images iso-hybrid \
         --bootloaders "grub-pc,grub-efi" \
         --debian-installer false \
-        --iso-application "Kenzora 13 Cinnamon" \
+        --iso-application "Kenzora 13 Budgie" \
         --iso-volume "KENZORA_13" \
         --bootappend-live "boot=live components splash quiet"
 
@@ -213,7 +213,7 @@ run_live_build() {
 main() {
     parse_args "$@"
 
-    log_info "=== ${DISTRO_NAME} ${DISTRO_VERSION} (Debian ${DEBIAN_CODENAME} + Cinnamon) live-build Derleme Süreci ==="
+    log_info "=== ${DISTRO_NAME} ${DISTRO_VERSION} (Debian ${DEBIAN_CODENAME} + Budgie) live-build Derleme Süreci ==="
 
     check_dependencies
 
