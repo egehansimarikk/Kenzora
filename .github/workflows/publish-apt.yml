@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - "packages/kenzora-system/**"
+      - "packages/kenzora-themes/**"
       - "scripts/sync-kenzora-pkg.sh"
       - ".github/workflows/publish-apt.yml"
 
@@ -26,7 +27,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build kenzora-system and APT repository in debian:trixie
+      - name: Build kenzora-system, kenzora-themes, and APT repository in debian:trixie
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
@@ -51,7 +52,15 @@ jobs:
                 dpkg-dev \
                 apt-utils \
                 gnupg2 \
-                ca-certificates
+                ca-certificates \
+                git \
+                sassc \
+                libglib2.0-dev-bin \
+                libxml2-utils \
+                libgtk-3-bin \
+                librsvg2-bin \
+                optipng \
+                bc
 
               echo "[apt-pipeline] Syncing canonical Kenzora 13 files into packages/kenzora-system..."
               ./scripts/sync-kenzora-pkg.sh
@@ -71,7 +80,7 @@ jobs:
                   exit 1
                 fi
               done
-              echo "[apt-pipeline] Verified DEBIAN/* permissions (0755 dir/postinst, 0644 control)."
+              echo "[apt-pipeline] Verified kenzora-system DEBIAN/* permissions (0755 dir/postinst, 0644 control)."
 
               VERSION="$(awk -F": *" "/^Version:/ {print \$2; exit}" packages/kenzora-system/DEBIAN/control | tr -d "\r\n")"
               if [[ -z "$VERSION" ]]; then
@@ -83,23 +92,137 @@ jobs:
               rm -rf apt-repo
               mkdir -p \
                 apt-repo/pool/main/k/kenzora-system \
+                apt-repo/pool/main/k/kenzora-themes \
                 apt-repo/dists/trixie/main/binary-amd64
 
               DEB_PATH="apt-repo/pool/main/k/kenzora-system/kenzora-system_${VERSION}_all.deb"
               dpkg-deb --build --root-owner-group packages/kenzora-system "$DEB_PATH"
 
-              echo "[apt-pipeline] Package metadata (dpkg-deb -I):"
+              echo "[apt-pipeline] kenzora-system metadata (dpkg-deb -I):"
               dpkg-deb -I "$DEB_PATH"
-              echo "[apt-pipeline] Package contents (dpkg-deb -c):"
+              echo "[apt-pipeline] kenzora-system contents (dpkg-deb -c):"
               dpkg-deb -c "$DEB_PATH"
+
+              # -----------------------------------------------------------------
+              # Build kenzora-themes from upstream theme repositories in staging
+              # -----------------------------------------------------------------
+              chmod 0755 packages/kenzora-themes/DEBIAN packages/kenzora-themes/DEBIAN/postinst
+              chmod 0644 packages/kenzora-themes/DEBIAN/control
+
+              for pair in \
+                "packages/kenzora-themes/DEBIAN:755" \
+                "packages/kenzora-themes/DEBIAN/postinst:755" \
+                "packages/kenzora-themes/DEBIAN/control:644"; do
+                target="${pair%%:*}"
+                expected="${pair##*:}"
+                actual="$(stat -c "%a" "$target")"
+                if [[ "$actual" != "$expected" ]]; then
+                  echo "[apt-pipeline] ERROR: Expected mode ${expected} on ${target}, got ${actual}" >&2
+                  exit 1
+                fi
+              done
+
+              THEMES_VERSION="$(awk -F": *" "/^Version:/ {print \$2; exit}" packages/kenzora-themes/DEBIAN/control | tr -d "\r\n")"
+              if [[ -z "$THEMES_VERSION" ]]; then
+                echo "[apt-pipeline] ERROR: Could not parse Version from packages/kenzora-themes/DEBIAN/control" >&2
+                exit 1
+              fi
+              echo "[apt-pipeline] Building kenzora-themes version: ${THEMES_VERSION}"
+
+              THEMES_STAGE="/tmp/kenzora-themes-stage"
+              THEME_SRC="/tmp/theme-src"
+              rm -rf "$THEMES_STAGE" "$THEME_SRC"
+              cp -a packages/kenzora-themes "$THEMES_STAGE"
+              mkdir -p "${THEMES_STAGE}/usr/share/themes" "${THEMES_STAGE}/usr/share/icons" "$THEME_SRC"
+
+              THEMES_DIR="${THEMES_STAGE}/usr/share/themes"
+              ICONS_DIR="${THEMES_STAGE}/usr/share/icons"
+
+              echo "[apt-pipeline] Cloning and installing Fluent-gtk-theme (Win11 rounded + Win10 compact)..."
+              git clone --depth 1 https://github.com/vinceliuice/Fluent-gtk-theme.git "${THEME_SRC}/Fluent-gtk-theme"
+              (
+                cd "${THEME_SRC}/Fluent-gtk-theme"
+                ./install.sh -d "$THEMES_DIR" -t default -c dark -s standard --tweaks round
+                ./install.sh -d "$THEMES_DIR" -t default -c light -s standard --tweaks round
+                if [[ -d "${THEMES_DIR}/Fluent-round-Dark" && ! -d "${THEMES_DIR}/Fluent-Dark" ]]; then
+                  mv "${THEMES_DIR}/Fluent-round-Dark" "${THEMES_DIR}/Fluent-Dark"
+                  sed -i "s/Fluent-round-Dark/Fluent-Dark/g" "${THEMES_DIR}/Fluent-Dark/index.theme"
+                fi
+                if [[ -d "${THEMES_DIR}/Fluent-round-Light" && ! -d "${THEMES_DIR}/Fluent-Light" ]]; then
+                  mv "${THEMES_DIR}/Fluent-round-Light" "${THEMES_DIR}/Fluent-Light"
+                  sed -i "s/Fluent-round-Light/Fluent-Light/g" "${THEMES_DIR}/Fluent-Light/index.theme"
+                fi
+                ./install.sh -d "$THEMES_DIR" -t default -c dark -s compact
+              )
+
+              echo "[apt-pipeline] Cloning and installing Win11-icon-theme..."
+              git clone --depth 1 https://github.com/yeyushengfan258/Win11-icon-theme.git "${THEME_SRC}/Win11-icon-theme"
+              (
+                cd "${THEME_SRC}/Win11-icon-theme"
+                ./install.sh -d "$ICONS_DIR"
+              )
+
+              echo "[apt-pipeline] Cloning and installing We10X-icon-theme..."
+              git clone --depth 1 https://github.com/yeyushengfan258/We10X-icon-theme.git "${THEME_SRC}/We10X-icon-theme"
+              (
+                cd "${THEME_SRC}/We10X-icon-theme"
+                ./install.sh -d "$ICONS_DIR"
+              )
+
+              echo "[apt-pipeline] Cloning and installing WhiteSur-gtk-theme..."
+              git clone --depth 1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git "${THEME_SRC}/WhiteSur-gtk-theme"
+              (
+                cd "${THEME_SRC}/WhiteSur-gtk-theme"
+                ./install.sh -d "$THEMES_DIR" -c Dark
+              )
+
+              echo "[apt-pipeline] Cloning and installing WhiteSur-icon-theme..."
+              git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "${THEME_SRC}/WhiteSur-icon-theme"
+              (
+                cd "${THEME_SRC}/WhiteSur-icon-theme"
+                ./install.sh -d "$ICONS_DIR"
+              )
+
+              rm -f "${ICONS_DIR}/"*/icon-theme.cache
+
+              for req_theme in Fluent-Dark Fluent-Light Fluent-Dark-compact WhiteSur-Dark; do
+                if [[ ! -d "${THEMES_DIR}/${req_theme}" ]]; then
+                  echo "[apt-pipeline] ERROR: Expected GTK theme directory missing: ${THEMES_DIR}/${req_theme}" >&2
+                  ls -la "$THEMES_DIR" >&2 || true
+                  exit 1
+                fi
+              done
+
+              for req_icon in Win11-dark We10X-dark WhiteSur-dark; do
+                if [[ ! -d "${ICONS_DIR}/${req_icon}" ]]; then
+                  echo "[apt-pipeline] ERROR: Expected icon theme directory missing: ${ICONS_DIR}/${req_icon}" >&2
+                  ls -la "$ICONS_DIR" >&2 || true
+                  exit 1
+                fi
+              done
+
+              find "${THEMES_STAGE}/usr" -type d -exec chmod 0755 {} +
+              find "${THEMES_STAGE}/usr" -type f -exec chmod 0644 {} +
+              chmod 0755 "${THEMES_STAGE}/DEBIAN" "${THEMES_STAGE}/DEBIAN/postinst"
+              chmod 0644 "${THEMES_STAGE}/DEBIAN/control"
+
+              THEMES_DEB_PATH="apt-repo/pool/main/k/kenzora-themes/kenzora-themes_${THEMES_VERSION}_all.deb"
+              dpkg-deb --build --root-owner-group "$THEMES_STAGE" "$THEMES_DEB_PATH"
+
+              echo "[apt-pipeline] kenzora-themes metadata (dpkg-deb -I):"
+              dpkg-deb -I "$THEMES_DEB_PATH"
+
+              rm -rf "$THEMES_STAGE" "$THEME_SRC"
 
               cd apt-repo
 
               dpkg-scanpackages --arch amd64 --multiversion pool/main > dists/trixie/main/binary-amd64/Packages
-              if ! grep -q "^Package: kenzora-system$" dists/trixie/main/binary-amd64/Packages; then
-                echo "[apt-pipeline] ERROR: kenzora-system entry missing from Packages index" >&2
-                exit 1
-              fi
+              for pkg_name in kenzora-system kenzora-themes; do
+                if ! grep -q "^Package: ${pkg_name}$" dists/trixie/main/binary-amd64/Packages; then
+                  echo "[apt-pipeline] ERROR: ${pkg_name} entry missing from Packages index" >&2
+                  exit 1
+                fi
+              done
               gzip -9 -k -f dists/trixie/main/binary-amd64/Packages
 
               apt-ftparchive \
@@ -165,7 +288,7 @@ jobs:
                 "  <p>Suite: <code>trixie</code> | Component: <code>main</code> | Architecture: <code>amd64</code></p>" \
                 "  <pre>curl -fsSL https://egehansimarikk.github.io/Kenzora/kenzora-archive-keyring.gpg | sudo tee /usr/share/keyrings/kenzora-archive-keyring.gpg >/dev/null" \
                 "echo \"deb [arch=amd64 signed-by=/usr/share/keyrings/kenzora-archive-keyring.gpg] https://egehansimarikk.github.io/Kenzora trixie main\" | sudo tee /etc/apt/sources.list.d/kenzora.list" \
-                "sudo apt update &amp;&amp; sudo apt install kenzora-system</pre>" \
+                "sudo apt update &amp;&amp; sudo apt install kenzora-system kenzora-themes</pre>" \
                 "</body>" \
                 "</html>" > index.html
 

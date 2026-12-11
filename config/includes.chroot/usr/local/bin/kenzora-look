@@ -1,0 +1,424 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Kenzora 13 — Tek Komutluk Masaüstü Görünüm, Duvar Kağıdı ve Budgie Panel Değiştirici
+
+STATE_FILE="${HOME}/.config/kenzora-look.state"
+CURSOR_THEME="Bibata-Modern-Classic"
+GTK_FONT="Inter 10"
+TITLEBAR_FONT="Inter Bold 10"
+MONO_FONT="JetBrains Mono 10"
+PINNED_LAUNCHERS="['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Software.desktop']"
+
+log_info() {
+    printf '[kenzora-look] %s\n' "$*"
+}
+
+log_error() {
+    printf '[kenzora-look] HATA: %s\n' "$*" >&2
+}
+
+usage() {
+    cat <<'EOF'
+Kullanım: kenzora-look <görünüm>
+
+Kullanılabilir görünümler:
+  kenzora   Kenzora-Dark + Papirus-Dark + üst çubuk (28px) + altta yüzen dock (44px)
+  win11     Windows 11 tarzı: Fluent-Dark + Win11-dark + altta ortalanmış görev çubuğu (44px)
+  win10     Windows 10 tarzı: Fluent-Dark-compact + We10X-dark + altta sola yaslı görev çubuğu (40px)
+  macos     macOS tarzı: WhiteSur-Dark + WhiteSur-dark + üst çubuk (26px) + altta yüzen dock (46px)
+  status    Etkin görünümü gösterir
+  -h,--help Bu yardım metnini gösterir
+EOF
+}
+
+write_gtk_ini() {
+    local target="$1"
+    local gtk_theme="$2"
+    local icon_theme="$3"
+
+    mkdir -p "$(dirname -- "$target")"
+    cat > "$target" <<EOF
+[Settings]
+gtk-theme-name=${gtk_theme}
+gtk-icon-theme-name=${icon_theme}
+gtk-cursor-theme-name=${CURSOR_THEME}
+gtk-font-name=${GTK_FONT}
+gtk-application-prefer-dark-theme=1
+EOF
+}
+
+update_gtk4_links() {
+    local gtk_theme="$1"
+    local gtk4_dir="${HOME}/.config/gtk-4.0"
+    local theme_gtk4_dir="/usr/share/themes/${gtk_theme}/gtk-4.0"
+
+    mkdir -p "$gtk4_dir"
+    rm -f "${gtk4_dir}/gtk.css" "${gtk4_dir}/gtk-dark.css"
+    rm -rf "${gtk4_dir}/assets"
+
+    if [[ -d "$theme_gtk4_dir" ]]; then
+        for entry in gtk.css gtk-dark.css assets; do
+            if [[ -e "${theme_gtk4_dir}/${entry}" ]]; then
+                ln -sfn "${theme_gtk4_dir}/${entry}" "${gtk4_dir}/${entry}"
+            fi
+        done
+    fi
+}
+
+apply_gsettings() {
+    local gtk_theme="$1"
+    local icon_theme="$2"
+    local wallpaper="$3"
+    local button_layout="$4"
+
+    if ! command -v gsettings >/dev/null 2>&1; then
+        log_error "gsettings komutu bulunamadı."
+        exit 1
+    fi
+
+    gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme"
+    gsettings set org.gnome.desktop.interface icon-theme "$icon_theme"
+    gsettings set org.gnome.desktop.interface cursor-theme "$CURSOR_THEME"
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+    gsettings set org.gnome.desktop.interface font-name "$GTK_FONT"
+    gsettings set org.gnome.desktop.interface document-font-name "$GTK_FONT"
+    gsettings set org.gnome.desktop.interface monospace-font-name "$MONO_FONT"
+
+    gsettings set org.gnome.desktop.wm.preferences theme "$gtk_theme"
+    gsettings set org.gnome.desktop.wm.preferences titlebar-font "$TITLEBAR_FONT"
+    gsettings set org.gnome.desktop.wm.preferences button-layout "$button_layout"
+
+    gsettings set org.gnome.desktop.background picture-uri "file://${wallpaper}"
+    gsettings set org.gnome.desktop.background picture-uri-dark "file://${wallpaper}"
+    gsettings set org.gnome.desktop.background picture-options 'zoom'
+
+    gsettings set org.gnome.desktop.screensaver picture-uri "file://${wallpaper}"
+    gsettings set org.gnome.desktop.screensaver picture-options 'zoom'
+}
+
+generate_budgie_dconf() {
+    local preset="$1"
+
+    case "$preset" in
+        kenzora|macos)
+            local top_size=28
+            local dock_size=44
+            if [[ "$preset" == "macos" ]]; then
+                top_size=26
+                dock_size=46
+            fi
+            cat <<EOF
+[/]
+builtin-theme=false
+dark-theme=true
+migration-level=1
+panels=['11111111-1111-4111-8111-000000000001', '11111111-1111-4111-8111-000000000002']
+
+[panels/{11111111-1111-4111-8111-000000000001}]
+location='top'
+size=${top_size}
+dock-mode=false
+autohide='none'
+transparency='dynamic'
+enable-shadow=true
+applets=['22222222-2222-4222-8222-000000000001', '22222222-2222-4222-8222-000000000002', '22222222-2222-4222-8222-000000000003', '22222222-2222-4222-8222-000000000004', '22222222-2222-4222-8222-000000000005']
+
+[panels/{11111111-1111-4111-8111-000000000002}]
+location='bottom'
+size=${dock_size}
+dock-mode=true
+autohide='intelligent'
+transparency='dynamic'
+enable-shadow=true
+applets=['22222222-2222-4222-8222-000000000006', '22222222-2222-4222-8222-000000000007']
+
+[applets/{22222222-2222-4222-8222-000000000001}]
+alignment='start'
+name='Budgie Menu'
+position=0
+
+[applets/{22222222-2222-4222-8222-000000000002}]
+alignment='center'
+name='Clock'
+position=0
+
+[applets/{22222222-2222-4222-8222-000000000003}]
+alignment='end'
+name='System Tray'
+position=0
+
+[applets/{22222222-2222-4222-8222-000000000004}]
+alignment='end'
+name='Status Indicator'
+position=1
+
+[applets/{22222222-2222-4222-8222-000000000005}]
+alignment='end'
+name='Raven Trigger'
+position=2
+
+[applets/{22222222-2222-4222-8222-000000000006}]
+alignment='center'
+name='Icon Task List'
+position=0
+
+[applets/{22222222-2222-4222-8222-000000000007}]
+alignment='center'
+name='Workspace Switcher'
+position=1
+
+[instance/budgie-menu/{22222222-2222-4222-8222-000000000001}]
+enable-menu-label=false
+menu-compact=false
+menu-headers=true
+menu-icon='kenzora-logo'
+
+[instance/icon-tasklist/{22222222-2222-4222-8222-000000000006}]
+grouping=true
+only-pinned=false
+pinned-launchers=${PINNED_LAUNCHERS}
+EOF
+            ;;
+
+        win11)
+            cat <<EOF
+[/]
+builtin-theme=false
+dark-theme=true
+migration-level=1
+panels=['11111111-1111-4111-8111-000000000011']
+
+[panels/{11111111-1111-4111-8111-000000000011}]
+location='bottom'
+size=44
+dock-mode=false
+autohide='none'
+transparency='dynamic'
+enable-shadow=true
+applets=['22222222-2222-4222-8222-000000000011', '22222222-2222-4222-8222-000000000012', '22222222-2222-4222-8222-000000000013', '22222222-2222-4222-8222-000000000014', '22222222-2222-4222-8222-000000000015', '22222222-2222-4222-8222-000000000016']
+
+[applets/{22222222-2222-4222-8222-000000000011}]
+alignment='center'
+name='Budgie Menu'
+position=0
+
+[applets/{22222222-2222-4222-8222-000000000012}]
+alignment='center'
+name='Icon Task List'
+position=1
+
+[applets/{22222222-2222-4222-8222-000000000013}]
+alignment='end'
+name='System Tray'
+position=0
+
+[applets/{22222222-2222-4222-8222-000000000014}]
+alignment='end'
+name='Status Indicator'
+position=1
+
+[applets/{22222222-2222-4222-8222-000000000015}]
+alignment='end'
+name='Clock'
+position=2
+
+[applets/{22222222-2222-4222-8222-000000000016}]
+alignment='end'
+name='Raven Trigger'
+position=3
+
+[instance/budgie-menu/{22222222-2222-4222-8222-000000000011}]
+enable-menu-label=false
+menu-compact=false
+menu-headers=true
+menu-icon='kenzora-logo'
+
+[instance/icon-tasklist/{22222222-2222-4222-8222-000000000012}]
+grouping=true
+only-pinned=false
+pinned-launchers=${PINNED_LAUNCHERS}
+EOF
+            ;;
+
+        win10)
+            cat <<EOF
+[/]
+builtin-theme=false
+dark-theme=true
+migration-level=1
+panels=['11111111-1111-4111-8111-000000000021']
+
+[panels/{11111111-1111-4111-8111-000000000021}]
+location='bottom'
+size=40
+dock-mode=false
+autohide='none'
+transparency='none'
+enable-shadow=true
+applets=['22222222-2222-4222-8222-000000000021', '22222222-2222-4222-8222-000000000022', '22222222-2222-4222-8222-000000000023', '22222222-2222-4222-8222-000000000024', '22222222-2222-4222-8222-000000000025', '22222222-2222-4222-8222-000000000026', '22222222-2222-4222-8222-000000000027']
+
+[applets/{22222222-2222-4222-8222-000000000021}]
+alignment='start'
+name='Budgie Menu'
+position=0
+
+[applets/{22222222-2222-4222-8222-000000000022}]
+alignment='start'
+name='Icon Task List'
+position=1
+
+[applets/{22222222-2222-4222-8222-000000000023}]
+alignment='start'
+name='Workspace Switcher'
+position=2
+
+[applets/{22222222-2222-4222-8222-000000000024}]
+alignment='end'
+name='System Tray'
+position=0
+
+[applets/{22222222-2222-4222-8222-000000000025}]
+alignment='end'
+name='Status Indicator'
+position=1
+
+[applets/{22222222-2222-4222-8222-000000000026}]
+alignment='end'
+name='Clock'
+position=2
+
+[applets/{22222222-2222-4222-8222-000000000027}]
+alignment='end'
+name='Raven Trigger'
+position=3
+
+[instance/budgie-menu/{22222222-2222-4222-8222-000000000021}]
+enable-menu-label=false
+menu-compact=false
+menu-headers=true
+menu-icon='kenzora-logo'
+
+[instance/icon-tasklist/{22222222-2222-4222-8222-000000000022}]
+grouping=true
+only-pinned=false
+pinned-launchers=${PINNED_LAUNCHERS}
+EOF
+            ;;
+    esac
+}
+
+apply_preset() {
+    local preset="$1"
+    local gtk_theme=""
+    local icon_theme=""
+    local wallpaper=""
+    local button_layout=":minimize,maximize,close"
+
+    case "$preset" in
+        kenzora)
+            gtk_theme="Kenzora-Dark"
+            icon_theme="Papirus-Dark"
+            wallpaper="/usr/share/backgrounds/kenzora/kenzora-13-default.svg"
+            button_layout=":minimize,maximize,close"
+            ;;
+        win11)
+            gtk_theme="Fluent-Dark"
+            icon_theme="Win11-dark"
+            wallpaper="/usr/share/backgrounds/kenzora/kenzora-win11.svg"
+            button_layout=":minimize,maximize,close"
+            ;;
+        win10)
+            gtk_theme="Fluent-Dark-compact"
+            icon_theme="We10X-dark"
+            wallpaper="/usr/share/backgrounds/kenzora/kenzora-win10.svg"
+            button_layout=":minimize,maximize,close"
+            ;;
+        macos)
+            gtk_theme="WhiteSur-Dark"
+            icon_theme="WhiteSur-dark"
+            wallpaper="/usr/share/backgrounds/kenzora/kenzora-macos.svg"
+            button_layout="close,minimize,maximize:"
+            ;;
+        *)
+            log_error "Geçersiz görünüm: '${preset}'"
+            usage >&2
+            exit 1
+            ;;
+    esac
+
+    if [[ ! -d "/usr/share/themes/${gtk_theme}" ]]; then
+        log_error "GTK teması bulunamadı: /usr/share/themes/${gtk_theme}"
+        log_error "Lütfen tema paketini kurun: sudo apt update && sudo apt install kenzora-themes"
+        exit 1
+    fi
+
+    if [[ ! -d "/usr/share/icons/${icon_theme}" ]]; then
+        log_error "İkon teması bulunamadı: /usr/share/icons/${icon_theme}"
+        log_error "Lütfen tema paketini kurun: sudo apt update && sudo apt install kenzora-themes"
+        exit 1
+    fi
+
+    if [[ ! -f "$wallpaper" ]]; then
+        log_error "Duvar kağıdı bulunamadı: ${wallpaper}"
+        log_error "Lütfen tema paketini kurun: sudo apt update && sudo apt install kenzora-themes"
+        exit 1
+    fi
+
+    if ! command -v dconf >/dev/null 2>&1; then
+        log_error "dconf komutu bulunamadı (dconf-cli paketini doğrulayın)."
+        exit 1
+    fi
+
+    log_info "'${preset}' görünümü uygulanıyor (${gtk_theme} / ${icon_theme})..."
+
+    write_gtk_ini "${HOME}/.config/gtk-3.0/settings.ini" "$gtk_theme" "$icon_theme"
+    write_gtk_ini "${HOME}/.config/gtk-4.0/settings.ini" "$gtk_theme" "$icon_theme"
+    update_gtk4_links "$gtk_theme"
+
+    apply_gsettings "$gtk_theme" "$icon_theme" "$wallpaper" "$button_layout"
+
+    dconf reset -f /com/solus-project/budgie-panel/
+    generate_budgie_dconf "$preset" | dconf load /com/solus-project/budgie-panel/
+
+    mkdir -p "$(dirname -- "$STATE_FILE")"
+    printf '%s\n' "$preset" > "$STATE_FILE"
+
+    if command -v budgie-panel >/dev/null 2>&1 && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+        nohup budgie-panel --replace >/dev/null 2>&1 &
+    fi
+
+    log_info "'${preset}' görünümü başarıyla uygulandı."
+}
+
+main() {
+    if [[ $# -eq 0 ]]; then
+        usage
+        exit 1
+    fi
+
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        status|--status)
+            if [[ -f "$STATE_FILE" ]]; then
+                cat "$STATE_FILE"
+            else
+                printf 'kenzora\n'
+            fi
+            exit 0
+            ;;
+        kenzora|win11|win10|macos)
+            apply_preset "$1"
+            ;;
+        *)
+            log_error "Bilinmeyen parametre: $1"
+            usage >&2
+            exit 1
+            ;;
+    esac
+}
+
+main "$@"

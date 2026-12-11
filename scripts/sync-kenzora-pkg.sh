@@ -75,6 +75,9 @@ main() {
     copy_file "etc/dconf/db/local.d/00-kenzora-budgie"
     copy_file "etc/lightdm/slick-greeter.conf"
     copy_dir "etc/skel/.config"
+    copy_file "usr/local/bin/kenzora-look"
+    copy_file "usr/local/bin/kenzora-look-gui"
+    copy_file "usr/share/applications/kenzora-look.desktop"
 
     # Oyun & çekirdek iyileştirmeleri
     copy_file "etc/sysctl.d/99-kenzora-gaming.conf"
@@ -99,6 +102,7 @@ main() {
     # İzinleri Debian Policy standartlarına göre normalize et
     find "${PKG_ROOT}/etc" "${PKG_ROOT}/usr" -type d -exec chmod 0755 {} +
     find "${PKG_ROOT}/etc" "${PKG_ROOT}/usr" -type f -exec chmod 0644 {} +
+    chmod 0755 "${PKG_ROOT}/usr/local/bin/kenzora-look" "${PKG_ROOT}/usr/local/bin/kenzora-look-gui"
 
     chmod 0755 "${PKG_ROOT}/DEBIAN" "${PKG_ROOT}/DEBIAN/postinst"
     chmod 0644 "${PKG_ROOT}/DEBIAN/control"

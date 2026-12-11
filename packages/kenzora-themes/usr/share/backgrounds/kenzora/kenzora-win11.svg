@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160">
+  <defs>
+    <linearGradient id="win11-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050b1a"/>
+      <stop offset="50%" stop-color="#0a1632"/>
+      <stop offset="100%" stop-color="#071128"/>
+    </linearGradient>
+    <radialGradient id="win11-glow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
+      <stop offset="45%" stop-color="#2563eb" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#050b1a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bloom-outer" x1="15%" y1="80%" x2="85%" y2="15%">
+      <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#3b82f6" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="bloom-mid" x1="0%" y1="20%" x2="100%" y2="85%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.70"/>
+      <stop offset="55%" stop-color="#2563eb" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="bloom-inner" x1="25%" y1="100%" x2="80%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#60a5fa" stop-opacity="0.80"/>
+      <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.58"/>
+    </linearGradient>
+    <linearGradient id="bloom-ribbon" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#1e3a8a" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.40"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="3840" height="2160" fill="url(#win11-bg)"/>
+  <rect width="3840" height="2160" fill="url(#win11-glow)"/>
+
+  <!-- Layered Bloom-style abstract curves -->
+  <path d="M980 1560 C1120 880, 1680 420, 2360 540 C2820 620, 2940 1080, 2660 1440 C2360 1820, 1640 1920, 980 1560 Z"
+        fill="url(#bloom-outer)" opacity="0.52"/>
+  <path d="M1220 1480 C1140 940, 1520 560, 2060 660 C2520 745, 2780 1180, 2480 1520 C2180 1860, 1420 1840, 1220 1480 Z"
+        fill="url(#bloom-mid)" opacity="0.68"/>
+  <path d="M1480 1400 C1380 1020, 1660 720, 2080 790 C2440 850, 2580 1160, 2320 1420 C2060 1680, 1580 1660, 1480 1400 Z"
+        fill="url(#bloom-inner)" opacity="0.72"/>
+  <path d="M1320 1240 C1560 880, 2140 820, 2480 1120 C2280 1380, 1740 1460, 1320 1240 Z"
+        fill="url(#bloom-ribbon)" opacity="0.75"/>
+  <path d="M1640 1180 C1820 960, 2180 960, 2320 1180 C2140 1320, 1820 1320, 1640 1180 Z"
+        fill="#bae6fd" opacity="0.22"/>
+</svg>

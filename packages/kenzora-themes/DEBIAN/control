@@ -1,0 +1,11 @@
+Package: kenzora-themes
+Version: 13.0.1
+Section: x11
+Priority: optional
+Architecture: all
+Maintainer: Egehan Simarik <egehan@kenzora.local>
+Description: Kenzora 13 curated desktop themes (Windows 11, Windows 10, macOS WhiteSur) and icon sets
+ Kenzora 13 curated multi-desktop theme pack providing Windows 11 (Fluent-Dark
+ and Fluent-Light with rounded controls), Windows 10 (Fluent-Dark-compact),
+ macOS (WhiteSur-Dark), matching dark icon sets (Win11-dark, We10X-dark,
+ WhiteSur-dark), and high-resolution Kenzora themed SVG wallpapers.

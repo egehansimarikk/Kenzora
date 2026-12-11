@@ -72,6 +72,7 @@ BRANDING_ASSETS=(
     "/etc/skel/.config/gtk-3.0/settings.ini"
     "/etc/skel/.config/gtk-4.0/settings.ini"
     "/etc/skel/.config/fastfetch/config.jsonc"
+    "/usr/share/applications/kenzora-look.desktop"
 )
 
 for asset in "${BRANDING_ASSETS[@]}"; do
@@ -80,6 +81,19 @@ for asset in "${BRANDING_ASSETS[@]}"; do
         exit 1
     fi
     chmod 0644 "$asset"
+done
+
+LOOK_BINS=(
+    "/usr/local/bin/kenzora-look"
+    "/usr/local/bin/kenzora-look-gui"
+)
+
+for bin in "${LOOK_BINS[@]}"; do
+    if [[ ! -f "$bin" ]]; then
+        log "HATA: Gerekli Kenzora görünüm aracı eksik: $bin" >&2
+        exit 1
+    fi
+    chmod 0755 "$bin"
 done
 
 GTK4_SYMLINKS=(

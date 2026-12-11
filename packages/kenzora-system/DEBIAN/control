@@ -1,10 +1,10 @@
 Package: kenzora-system
-Version: 13.0.2
+Version: 13.0.3
 Section: metapackages
 Priority: optional
 Architecture: all
 Maintainer: Egehan Simarik <egehan@kenzora.local>
-Depends: arc-theme, papirus-icon-theme, bibata-cursor-theme, fonts-inter, fonts-jetbrains-mono, fastfetch, flatpak, dconf-cli
+Depends: arc-theme, papirus-icon-theme, bibata-cursor-theme, fonts-inter, fonts-jetbrains-mono, fastfetch, flatpak, dconf-cli, kenzora-themes, zenity
 Description: Kenzora 13 core system branding, desktop defaults, and hardware tuning
  Kenzora 13 (Debian 13 trixie + Budgie Desktop) core configuration meta-package.
  Provides canonical Kenzora visual branding, Kenzora-Dark rounded GTK3/GTK4/Libadwaita

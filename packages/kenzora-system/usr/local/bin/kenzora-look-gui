@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Kenzora 13 — Zenity Tabanlı Grafiksel Görünüm Seçici
+
+STATE_FILE="${HOME}/.config/kenzora-look.state"
+
+if ! command -v zenity >/dev/null 2>&1; then
+    printf '[kenzora-look-gui] HATA: zenity bulunamadı (sudo apt install zenity).\n' >&2
+    exit 1
+fi
+
+if ! command -v kenzora-look >/dev/null 2>&1; then
+    zenity --error --title="Kenzora Görünüm Seçici" --text="kenzora-look aracı sistemde bulunamadı."
+    exit 1
+fi
+
+current_look="kenzora"
+if [[ -f "$STATE_FILE" ]]; then
+    current_look="$(tr -d '[:space:]' < "$STATE_FILE")"
+fi
+
+sel_kenzora=FALSE
+sel_win11=FALSE
+sel_win10=FALSE
+sel_macos=FALSE
+
+case "$current_look" in
+    win11) sel_win11=TRUE ;;
+    win10) sel_win10=TRUE ;;
+    macos) sel_macos=TRUE ;;
+    *)     sel_kenzora=TRUE ;;
+esac
+
+choice="$(
+    zenity --list --radiolist \
+        --title="Kenzora Görünüm Seçici" \
+        --text="Uygulamak istediğiniz masaüstü görünümünü ve panel düzenini seçin:" \
+        --width=680 --height=360 \
+        --column="Seç" --column="Kod" --column="Masaüstü Görünümü" --column="Açıklama" \
+        --hide-column=2 \
+        "$sel_kenzora" "kenzora" "Kenzora 13 (Varsayılan)" "Kenzora-Dark + Papirus-Dark • Üst çubuk + Altta yüzen dock" \
+        "$sel_win11"   "win11"   "Windows 11 Tarzı"        "Fluent-Dark + Win11-dark • Altta ortalanmış görev çubuğu" \
+        "$sel_win10"   "win10"   "Windows 10 Tarzı"        "Fluent-Dark-compact + We10X-dark • Sola yaslı görev çubuğu" \
+        "$sel_macos"   "macos"   "macOS Tarzı"             "WhiteSur-Dark + WhiteSur-dark • Solda trafik ışıkları + Dock" \
+        || true
+)"
+
+if [[ -z "$choice" ]]; then
+    exit 0
+fi
+
+if output="$(kenzora-look "$choice" 2>&1)"; then
+    zenity --info \
+        --title="Kenzora Görünüm Seçici" \
+        --text="Masaüstü görünümü '${choice}' olarak güncellendi.\n\nGTK4/Libadwaita uygulamalarının yeni temayı tam alması için açık pencereleri yeniden başlatabilirsiniz."
+else
+    zenity --error \
+        --title="Kenzora Görünüm Seçici" \
+        --text="Görünüm uygulanırken hata oluştu:\n\n${output}"
+    exit 1
+fi

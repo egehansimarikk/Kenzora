@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160">
+  <defs>
+    <linearGradient id="macos-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b091a"/>
+      <stop offset="48%" stop-color="#181134"/>
+      <stop offset="100%" stop-color="#111632"/>
+    </linearGradient>
+    <radialGradient id="macos-sun" cx="72%" cy="34%" r="42%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.48"/>
+      <stop offset="42%" stop-color="#db2777" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#181134" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wave-1" x1="0%" y1="50%" x2="100%" y2="25%">
+      <stop offset="0%" stop-color="#312e81" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#7c3aed" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0.68"/>
+    </linearGradient>
+    <linearGradient id="wave-2" x1="0%" y1="60%" x2="100%" y2="30%">
+      <stop offset="0%" stop-color="#1e1b4b" stop-opacity="0.82"/>
+      <stop offset="48%" stop-color="#9333ea" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#fb923c" stop-opacity="0.74"/>
+    </linearGradient>
+    <linearGradient id="wave-3" x1="0%" y1="100%" x2="100%" y2="45%">
+      <stop offset="0%" stop-color="#0f172a" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#4338ca" stop-opacity="0.74"/>
+      <stop offset="100%" stop-color="#ec4899" stop-opacity="0.52"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="3840" height="2160" fill="url(#macos-bg)"/>
+  <rect width="3840" height="2160" fill="url(#macos-sun)"/>
+
+  <!-- Smooth sweeping organic wave gradients -->
+  <path d="M0 980 C680 620, 1460 1240, 2240 820 C2860 480, 3360 560, 3840 760 L3840 2160 L0 2160 Z"
+        fill="url(#wave-1)" opacity="0.65"/>
+  <path d="M0 1220 C760 880, 1520 1440, 2360 1040 C3000 730, 3440 880, 3840 1040 L3840 2160 L0 2160 Z"
+        fill="url(#wave-2)" opacity="0.78"/>
+  <path d="M0 1520 C840 1240, 1680 1680, 2540 1320 C3120 1080, 3520 1200, 3840 1340 L3840 2160 L0 2160 Z"
+        fill="url(#wave-3)" opacity="0.90"/>
+</svg>

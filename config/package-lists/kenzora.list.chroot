@@ -45,6 +45,7 @@ bibata-cursor-theme
 fonts-inter
 fonts-jetbrains-mono
 fastfetch
+zenity
 dconf-cli
 plymouth
 plymouth-themes

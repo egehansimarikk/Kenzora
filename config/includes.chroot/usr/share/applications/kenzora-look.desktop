@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Kenzora Görünüm Seçici
+Name[en]=Kenzora Look Switcher
+Comment=Masaüstü temasını, ikonları ve Budgie panel düzenini tek tıkla değiştirin
+Comment[en]=Switch desktop theme, icons, wallpaper, and Budgie panel layout
+Exec=/usr/local/bin/kenzora-look-gui
+Icon=kenzora-logo
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=theme;look;dock;panel;budgie;windows;macos;kenzora;
+StartupNotify=true
