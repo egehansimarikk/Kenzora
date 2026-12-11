@@ -1,0 +1,4 @@
+# Kenzora 13 (Debian trixie) Official APT Repository
+# Automatically enabled during ISO build by 070-kenzora-apt-repo.hook.chroot
+# when /usr/share/keyrings/kenzora-archive-keyring.gpg is available and valid.
+deb [arch=amd64 signed-by=/usr/share/keyrings/kenzora-archive-keyring.gpg] https://egehansimarikk.github.io/Kenzora trixie main

@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HOOK_NAME="070-kenzora-apt-repo"
+log() {
+    printf '[kenzora:%s] %s\n' "$HOOK_NAME" "$*"
+}
+
+REPO_URL="https://egehansimarikk.github.io/Kenzora"
+KEYRING_PATH="/usr/share/keyrings/kenzora-archive-keyring.gpg"
+KEYRING_URL="${REPO_URL}/kenzora-archive-keyring.gpg"
+INRELEASE_URL="${REPO_URL}/dists/trixie/InRelease"
+APT_LIST_ACTIVE="/etc/apt/sources.list.d/kenzora.list"
+APT_LIST_DISABLED="/etc/apt/sources.list.d/kenzora.list.disabled"
+REPO_LINE="deb [arch=amd64 signed-by=${KEYRING_PATH}] ${REPO_URL} trixie main"
+
+dearmor_if_needed() {
+    local target="$1"
+    if grep -q "BEGIN PGP PUBLIC KEY BLOCK" "$target" 2>/dev/null; then
+        if command -v gpg >/dev/null 2>&1; then
+            local tmp_bin
+            tmp_bin="$(mktemp)"
+            if gpg --batch --yes --dearmor < "$target" > "$tmp_bin"; then
+                mv "$tmp_bin" "$target"
+                log "ASCII-armored anahtar ikili OpenPGP biçimine dönüştürüldü: $target"
+            else
+                rm -f "$tmp_bin"
+                return 1
+            fi
+        fi
+    fi
+    return 0
+}
+
+activate_repo() {
+    cat <<EOF > "$APT_LIST_ACTIVE"
+# Kenzora 13 (Debian trixie) Official APT Repository
+${REPO_LINE}
+EOF
+    chmod 0644 "$APT_LIST_ACTIVE"
+    rm -f "$APT_LIST_DISABLED"
+}
+
+keep_disabled() {
+    rm -f "$APT_LIST_ACTIVE"
+    cat <<EOF > "$APT_LIST_DISABLED"
+# Kenzora 13 (Debian trixie) Official APT Repository
+# Disabled because no valid GPG keyring was found during ISO build.
+# Once GPG signing is configured and GitHub Pages is active, run:
+#   curl -fsSL ${KEYRING_URL} | sudo tee ${KEYRING_PATH} >/dev/null
+#   sudo mv ${APT_LIST_DISABLED} ${APT_LIST_ACTIVE}
+${REPO_LINE}
+EOF
+    chmod 0644 "$APT_LIST_DISABLED"
+}
+
+log "Kenzora 13 APT deposu ve GPG anahtar halkası kontrol ediliyor..."
+mkdir -p /etc/apt/sources.list.d
+
+if [[ -s "$KEYRING_PATH" ]]; then
+    if dearmor_if_needed "$KEYRING_PATH"; then
+        chmod 0644 "$KEYRING_PATH"
+        activate_repo
+        log "Yerel GPG anahtarı bulundu (${KEYRING_PATH}); Kenzora APT deposu etkinleştirildi."
+        exit 0
+    fi
+fi
+
+if command -v curl >/dev/null 2>&1; then
+    tmp_keyring="$(mktemp)"
+    tmp_inrelease="$(mktemp)"
+    trap 'rm -f "$tmp_keyring" "$tmp_inrelease"' EXIT
+
+    if curl -fsSL --connect-timeout 10 --max-time 20 "$KEYRING_URL" -o "$tmp_keyring" \
+        && curl -fsSL --connect-timeout 10 --max-time 20 "$INRELEASE_URL" -o "$tmp_inrelease" \
+        && [[ -s "$tmp_keyring" ]] \
+        && ! grep -qiE '<(!DOCTYPE|html)' "$tmp_keyring"; then
+        if dearmor_if_needed "$tmp_keyring"; then
+            mkdir -p /usr/share/keyrings
+            install -m 0644 "$tmp_keyring" "$KEYRING_PATH"
+            activate_repo
+            log "İmzalı GitHub Pages anahtarı indirildi (${KEYRING_URL}); Kenzora APT deposu etkinleştirildi."
+            exit 0
+        fi
+    fi
+fi
+
+keep_disabled
+log "UYARI: Geçerli GPG anahtarı veya imzalı GitHub Pages APT deposu henüz erişilebilir değil."
+log "UYARI: Canlı oturumda/kurulumda 'apt update' hatasını önlemek için kaynak güvenli biçimde devre dışı bırakıldı (${APT_LIST_DISABLED})."
+exit 0

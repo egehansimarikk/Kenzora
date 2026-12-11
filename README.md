@@ -83,17 +83,60 @@ Kenzora uses upstream Debian **`live-build`** inside an official **`debian:trixi
    ./test-iso.sh --uefi
    ```
 
+### Official APT Repository & `kenzora-system` Updates
+
+Kenzora 13 ships a single-source-of-truth meta-package (`kenzora-system` in `packages/kenzora-system/`) synced from `config/includes.chroot/` via `scripts/sync-kenzora-pkg.sh` and automatically built/published to GitHub Pages (`gh-pages`) by `.github/workflows/publish-apt.yml`.
+
+1. **One-Time GPG Key Setup**
+   Generate a dedicated repository signing key (select RSA/RSA or ECC Sign-only, no expiration or long expiration):
+   ```bash
+   gpg --full-generate-key
+   gpg --list-secret-keys --keyid-format=long
+   ```
+   Export the ASCII-armored private key (to store in GitHub Secrets) and the binary public keyring (to bundle in the ISO):
+   ```bash
+   gpg --armor --export-secret-keys <KEY_ID>
+   mkdir -p config/includes.chroot/usr/share/keyrings
+   gpg --export <KEY_ID> > config/includes.chroot/usr/share/keyrings/kenzora-archive-keyring.gpg
+   ```
+
+2. **Configure GitHub Secrets & GitHub Pages**
+   - In GitHub repository **Settings → Secrets and variables → Actions**, add:
+     - `GPG_PRIVATE_KEY`: full output of `gpg --armor --export-secret-keys <KEY_ID>`
+     - `GPG_PASSPHRASE` *(optional)*: passphrase if the key is protected by one
+   - In GitHub repository **Settings → Pages**, set **Source** to **Deploy from a branch** → branch `gh-pages` / `/ (root)`.
+   - Commit `config/includes.chroot/usr/share/keyrings/kenzora-archive-keyring.gpg` (if bundled) and trigger **Publish Kenzora APT Repository** (`publish-apt.yml`). During ISO builds, `070-kenzora-apt-repo.hook.chroot` automatically activates `/etc/apt/sources.list.d/kenzora.list` only when a valid keyring is available, keeping `apt update` safe otherwise.
+
+3. **Release Updates to Installed Systems**
+   ```bash
+   # 1. Edit canonical files under config/includes.chroot/
+   # 2. Sync them into packages/kenzora-system/
+   ./scripts/sync-kenzora-pkg.sh
+   # 3. Bump Version in packages/kenzora-system/DEBIAN/control (e.g., 13.0.1 -> 13.0.2)
+   git add config/includes.chroot packages/kenzora-system
+   git commit -m "chore(kenzora-system): bump version to 13.0.2"
+   git push origin main
+   ```
+   GitHub Actions builds the signed `.deb` and updates `gh-pages`; installed Kenzora 13 systems receive the update via:
+   ```bash
+   sudo apt update && sudo apt upgrade
+   ```
+
 ### Repository Structure & License
 
 ```text
 .
-├── .github/workflows/   # Automated GitHub Actions ISO build (debian:trixie container) & release
+├── .github/workflows/   # Automated ISO build & signed APT repository (debian:trixie container)
 ├── build.sh             # Reproducible upstream Debian live-build ISO script
 ├── test-iso.sh          # One-command QEMU/KVM local ISO test script
+├── scripts/
+│   └── sync-kenzora-pkg.sh  # Syncs canonical config/includes.chroot assets into kenzora-system
+├── packages/
+│   └── kenzora-system/  # Debian Policy-compliant kenzora-system meta-package
 ├── config/
 │   ├── package-lists/   # Verified Debian trixie Budgie, firmware, audio, and Calamares packages
-│   ├── hooks/live/      # Live chroot hooks (Flathub, audio/gaming, udev, branding, Calamares)
-│   └── includes.chroot/ # System configs (LightDM/Slick Greeter, dconf, skel, live-config, PipeWire, sysctl, udev, Plymouth, Calamares)
+│   ├── hooks/live/      # Live chroot hooks (Flathub, audio/gaming, udev, branding, Calamares, APT repo)
+│   └── includes.chroot/ # System configs (LightDM/Slick Greeter, dconf, skel, live-config, PipeWire, sysctl, udev, Plymouth, Calamares, APT)
 └── LICENSE              # GNU General Public License v3.0
 ```
 
@@ -170,17 +213,60 @@ Kenzora, resmi **`debian:trixie`** konteyneri içinde sıfır yamayla çalışan
    ./test-iso.sh --uefi
    ```
 
+### Resmi APT Deposu ve `kenzora-system` Güncelleme Akışı
+
+Kenzora 13, `config/includes.chroot/` altındaki kanonik yapılandırmalardan `scripts/sync-kenzora-pkg.sh` ile senkronize edilen tek kaynaklı `kenzora-system` meta paketini (`packages/kenzora-system/`) kullanır ve `.github/workflows/publish-apt.yml` iş akışıyla imzalı olarak GitHub Pages (`gh-pages`) üzerinden yayınlar.
+
+1. **Tek Seferlik GPG Anahtarı Üretme**
+   Depo imzalama için bir GPG anahtarı oluşturun ve uzun anahtar kimliğini (Key ID) listeleyin:
+   ```bash
+   gpg --full-generate-key
+   gpg --list-secret-keys --keyid-format=long
+   ```
+   GitHub Secrets için ASCII-armored gizli anahtarı ve ISO içine gömmek üzere ikili (binary) açık anahtar halkasını dışa aktarın:
+   ```bash
+   gpg --armor --export-secret-keys <KEY_ID>
+   mkdir -p config/includes.chroot/usr/share/keyrings
+   gpg --export <KEY_ID> > config/includes.chroot/usr/share/keyrings/kenzora-archive-keyring.gpg
+   ```
+
+2. **GitHub Secrets ve GitHub Pages Aktivasyonu**
+   - GitHub deposunda **Settings → Secrets and variables → Actions** altına şu gizli değişkenleri ekleyin:
+     - `GPG_PRIVATE_KEY`: `gpg --armor --export-secret-keys <KEY_ID>` çıktısının tamamı
+     - `GPG_PASSPHRASE` *(isteğe bağlı)*: Anahtar parola ile korunuyorsa parolası
+   - GitHub deposunda **Settings → Pages** altında **Source** olarak **Deploy from a branch** → `gh-pages` dalı / `/ (root)` seçin.
+   - `config/includes.chroot/usr/share/keyrings/kenzora-archive-keyring.gpg` dosyasını commit edip **Publish Kenzora APT Repository** (`publish-apt.yml`) iş akışını çalıştırın. ISO derlemesi sırasında `070-kenzora-apt-repo.hook.chroot` yalnızca geçerli anahtar mevcutsa `/etc/apt/sources.list.d/kenzora.list` dosyasını etkinleştirir; aksi durumda `apt update` hatasını önlemek için kaynağı devre dışı tutar.
+
+3. **Kurulu Sistemlere Güncelleme Gönderme Akışı**
+   ```bash
+   # 1. Kanonik dosyaları config/includes.chroot/ altında düzenleyin
+   # 2. Paket içeriğini senkronize edin
+   ./scripts/sync-kenzora-pkg.sh
+   # 3. packages/kenzora-system/DEBIAN/control içindeki Version değerini artırın (örn. 13.0.1 -> 13.0.2)
+   git add config/includes.chroot packages/kenzora-system
+   git commit -m "chore(kenzora-system): bump version to 13.0.2"
+   git push origin main
+   ```
+   GitHub Actions yeni `.deb` paketini imzalayıp `gh-pages` dalına yayınlar; kurulu Kenzora 13 sistemleri güncellemeyi şu komutla alır:
+   ```bash
+   sudo apt update && sudo apt upgrade
+   ```
+
 ### Depo Yapısı ve Lisans
 
 ```text
 .
-├── .github/workflows/   # Otomatik GitHub Actions ISO derleme (debian:trixie konteyneri) ve sürüm yayını
+├── .github/workflows/   # Otomatik ISO derleme ve imzalı APT deposu yayını (debian:trixie konteyneri)
 ├── build.sh             # Tekrarlanabilir saf Debian live-build ISO derleme betiği
 ├── test-iso.sh          # Tek komutla QEMU/KVM yerel ISO test betiği
+├── scripts/
+│   └── sync-kenzora-pkg.sh  # Kanonik config/includes.chroot dosyalarını kenzora-system paketine senkronize eder
+├── packages/
+│   └── kenzora-system/  # Debian Policy uyumlu kenzora-system meta paketi
 ├── config/
 │   ├── package-lists/   # Doğrulanmış Debian trixie Budgie, firmware, ses ve Calamares paketleri
-│   ├── hooks/live/      # Canlı chroot kancaları (Flathub, ses/oyun, udev, marka kimliği, Calamares)
-│   └── includes.chroot/ # Sistem yapılandırmaları (LightDM/Slick Greeter, dconf, skel, live-config, PipeWire, sysctl, udev, Plymouth, Calamares)
+│   ├── hooks/live/      # Canlı chroot kancaları (Flathub, ses/oyun, udev, marka kimliği, Calamares, APT deposu)
+│   └── includes.chroot/ # Sistem yapılandırmaları (LightDM/Slick Greeter, dconf, skel, live-config, PipeWire, sysctl, udev, Plymouth, Calamares, APT)
 └── LICENSE              # GNU General Public License v3.0
 ```
 

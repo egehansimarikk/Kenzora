@@ -1,0 +1,182 @@
+name: Publish Kenzora APT Repository
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "packages/kenzora-system/**"
+      - "scripts/sync-kenzora-pkg.sh"
+      - ".github/workflows/publish-apt.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-apt-repo
+  cancel-in-progress: false
+
+jobs:
+  publish-apt:
+    name: Build & Publish Kenzora 13 APT Repository
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build kenzora-system and APT repository in debian:trixie
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          HOST_UID="$(id -u)"
+          HOST_GID="$(id -g)"
+
+          docker run --rm \
+            -e GPG_PRIVATE_KEY \
+            -e GPG_PASSPHRASE \
+            -e HOST_UID="$HOST_UID" \
+            -e HOST_GID="$HOST_GID" \
+            -v "$PWD:/work" \
+            -w /work \
+            debian:trixie \
+            bash -euo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                dpkg-dev \
+                apt-utils \
+                gnupg2 \
+                ca-certificates
+
+              echo "[apt-pipeline] Syncing canonical Kenzora 13 files into packages/kenzora-system..."
+              ./scripts/sync-kenzora-pkg.sh
+
+              chmod 0755 packages/kenzora-system/DEBIAN packages/kenzora-system/DEBIAN/postinst
+              chmod 0644 packages/kenzora-system/DEBIAN/control
+
+              for pair in \
+                "packages/kenzora-system/DEBIAN:755" \
+                "packages/kenzora-system/DEBIAN/postinst:755" \
+                "packages/kenzora-system/DEBIAN/control:644"; do
+                target="${pair%%:*}"
+                expected="${pair##*:}"
+                actual="$(stat -c "%a" "$target")"
+                if [[ "$actual" != "$expected" ]]; then
+                  echo "[apt-pipeline] ERROR: Expected mode ${expected} on ${target}, got ${actual}" >&2
+                  exit 1
+                fi
+              done
+              echo "[apt-pipeline] Verified DEBIAN/* permissions (0755 dir/postinst, 0644 control)."
+
+              VERSION="$(awk -F": *" "/^Version:/ {print \$2; exit}" packages/kenzora-system/DEBIAN/control | tr -d "\r\n")"
+              if [[ -z "$VERSION" ]]; then
+                echo "[apt-pipeline] ERROR: Could not parse Version from packages/kenzora-system/DEBIAN/control" >&2
+                exit 1
+              fi
+              echo "[apt-pipeline] Building kenzora-system version: ${VERSION}"
+
+              rm -rf apt-repo
+              mkdir -p \
+                apt-repo/pool/main/k/kenzora-system \
+                apt-repo/dists/trixie/main/binary-amd64
+
+              DEB_PATH="apt-repo/pool/main/k/kenzora-system/kenzora-system_${VERSION}_all.deb"
+              dpkg-deb --build --root-owner-group packages/kenzora-system "$DEB_PATH"
+
+              echo "[apt-pipeline] Package metadata (dpkg-deb -I):"
+              dpkg-deb -I "$DEB_PATH"
+              echo "[apt-pipeline] Package contents (dpkg-deb -c):"
+              dpkg-deb -c "$DEB_PATH"
+
+              cd apt-repo
+
+              dpkg-scanpackages --arch amd64 --multiversion pool/main > dists/trixie/main/binary-amd64/Packages
+              if ! grep -q "^Package: kenzora-system$" dists/trixie/main/binary-amd64/Packages; then
+                echo "[apt-pipeline] ERROR: kenzora-system entry missing from Packages index" >&2
+                exit 1
+              fi
+              gzip -9 -k -f dists/trixie/main/binary-amd64/Packages
+
+              apt-ftparchive \
+                -o APT::FTPArchive::Release::Origin="Kenzora" \
+                -o APT::FTPArchive::Release::Label="Kenzora 13" \
+                -o APT::FTPArchive::Release::Suite="trixie" \
+                -o APT::FTPArchive::Release::Codename="trixie" \
+                -o APT::FTPArchive::Release::Architectures="amd64" \
+                -o APT::FTPArchive::Release::Components="main" \
+                -o APT::FTPArchive::Release::Description="Kenzora 13 (Debian trixie) Official APT Repository" \
+                release dists/trixie > /tmp/Release
+              mv /tmp/Release dists/trixie/Release
+
+              if [[ -n "${GPG_PRIVATE_KEY:-}" ]]; then
+                echo "[apt-pipeline] GPG_PRIVATE_KEY detected; signing APT Release metadata..."
+                GNUPGHOME="$(mktemp -d)"
+                export GNUPGHOME
+                chmod 0700 "$GNUPGHOME"
+                cleanup_gpg() {
+                  rm -rf "${GNUPGHOME:-}"
+                }
+                trap cleanup_gpg EXIT
+
+                if grep -q "BEGIN PGP PRIVATE KEY BLOCK" <<< "$GPG_PRIVATE_KEY"; then
+                  gpg --batch --import <<< "$GPG_PRIVATE_KEY"
+                else
+                  base64 -d <<< "$GPG_PRIVATE_KEY" | gpg --batch --import
+                fi
+
+                KEY_FPR="$(gpg --list-secret-keys --with-colons | awk -F: "/^fpr:/ {print \$10; exit}")"
+                if [[ -z "$KEY_FPR" ]]; then
+                  echo "[apt-pipeline] ERROR: Failed to locate imported GPG secret key fingerprint" >&2
+                  exit 1
+                fi
+
+                printf "%s" "${GPG_PASSPHRASE:-}" | gpg --batch --yes --pinentry-mode loopback \
+                  --passphrase-fd 0 --digest-algo SHA256 --local-user "$KEY_FPR" \
+                  --armor --detach-sign --output dists/trixie/Release.gpg dists/trixie/Release
+
+                printf "%s" "${GPG_PASSPHRASE:-}" | gpg --batch --yes --pinentry-mode loopback \
+                  --passphrase-fd 0 --digest-algo SHA256 --local-user "$KEY_FPR" \
+                  --clearsign --output dists/trixie/InRelease dists/trixie/Release
+
+                gpg --batch --yes --export "$KEY_FPR" > kenzora-archive-keyring.gpg
+
+                gpg --verify dists/trixie/Release.gpg dists/trixie/Release
+                gpg --verify dists/trixie/InRelease
+                echo "[apt-pipeline] Signed Release.gpg, InRelease, and exported binary kenzora-archive-keyring.gpg"
+              else
+                echo "::warning::GPG_PRIVATE_KEY secret is not configured; publishing unsigned APT repository metadata without Release.gpg, InRelease, or kenzora-archive-keyring.gpg."
+              fi
+
+              touch .nojekyll
+              printf "%s\n" \
+                "<!DOCTYPE html>" \
+                "<html lang=\"en\">" \
+                "<head>" \
+                "  <meta charset=\"utf-8\">" \
+                "  <title>Kenzora 13 Official APT Repository</title>" \
+                "</head>" \
+                "<body>" \
+                "  <h1>Kenzora 13 (Debian trixie) Official APT Repository</h1>" \
+                "  <p>Suite: <code>trixie</code> | Component: <code>main</code> | Architecture: <code>amd64</code></p>" \
+                "  <pre>curl -fsSL https://egehansimarikk.github.io/Kenzora/kenzora-archive-keyring.gpg | sudo tee /usr/share/keyrings/kenzora-archive-keyring.gpg >/dev/null" \
+                "echo \"deb [arch=amd64 signed-by=/usr/share/keyrings/kenzora-archive-keyring.gpg] https://egehansimarikk.github.io/Kenzora trixie main\" | sudo tee /etc/apt/sources.list.d/kenzora.list" \
+                "sudo apt update &amp;&amp; sudo apt install kenzora-system</pre>" \
+                "</body>" \
+                "</html>" > index.html
+
+              chown -R "${HOST_UID}:${HOST_GID}" /work/apt-repo /work/packages/kenzora-system
+            '
+
+      - name: Deploy APT repository to GitHub Pages (gh-pages)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./apt-repo
+          force_orphan: true
+          commit_message: "chore(apt): publish Kenzora 13 APT repository"
