@@ -1,0 +1,714 @@
+/*
+ * Kenzora-Dark — Modern Rounded GTK 3.0 & Budgie Desktop Theme
+ * Palette:
+ *   Background: #12151e | Surface: #1a1f2e | Elevated: #23293d | Deep: #0d1017
+ *   Accent:     #6366f1 | Cyan:    #38bdf8 | Text:     #e2e8f0 / #94a3b8
+ */
+
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+/* Standard GTK 3 Color Definitions */
+@define-color theme_bg_color #12151e;
+@define-color theme_fg_color #e2e8f0;
+@define-color theme_base_color #151926;
+@define-color theme_text_color #e2e8f0;
+@define-color theme_selected_bg_color #6366f1;
+@define-color theme_selected_fg_color #ffffff;
+
+@define-color theme_unfocused_bg_color #12151e;
+@define-color theme_unfocused_fg_color #94a3b8;
+@define-color theme_unfocused_base_color #12151e;
+@define-color theme_unfocused_text_color #94a3b8;
+@define-color theme_unfocused_selected_bg_color #4f46e5;
+@define-color theme_unfocused_selected_fg_color #e2e8f0;
+
+@define-color insensitive_bg_color #10131b;
+@define-color insensitive_fg_color #64748b;
+@define-color insensitive_base_color #12151e;
+
+@define-color borders #2b334b;
+@define-color unfocused_borders #22283c;
+@define-color content_view_bg #151926;
+
+@define-color warning_color #f59e0b;
+@define-color error_color #ef4444;
+@define-color success_color #22c55e;
+
+@define-color wm_title #e2e8f0;
+@define-color wm_unfocused_title #94a3b8;
+@define-color wm_bg #1a1f2e;
+@define-color wm_border rgba(148, 163, 184, 0.16);
+
+/* Kenzora Custom Tokens */
+@define-color kenzora_bg #12151e;
+@define-color kenzora_surface #1a1f2e;
+@define-color kenzora_elevated #23293d;
+@define-color kenzora_deep #0d1017;
+@define-color kenzora_accent #6366f1;
+@define-color kenzora_accent_hover #7679f5;
+@define-color kenzora_accent_active #4f46e5;
+@define-color kenzora_cyan #38bdf8;
+@define-color kenzora_fg #e2e8f0;
+@define-color kenzora_muted #94a3b8;
+
+/* Base Window & CSD Decorations (12px Rounded Corners) */
+window.background,
+dialog.background,
+messagedialog.background {
+    background-color: @kenzora_bg;
+    color: @kenzora_fg;
+}
+
+window.csd,
+dialog.csd,
+messagedialog.csd {
+    border-radius: 12px;
+}
+
+decoration {
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+decoration:backdrop {
+    border-color: rgba(148, 163, 184, 0.10);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.40);
+}
+
+window.maximized,
+window.maximized decoration,
+window.tiled,
+window.tiled decoration,
+window.fullscreen,
+window.fullscreen decoration {
+    border-radius: 0;
+    border-width: 0;
+    box-shadow: none;
+}
+
+/* Headerbars & Titlebars */
+headerbar,
+.titlebar {
+    background-color: @kenzora_surface;
+    background-image: none;
+    color: @kenzora_fg;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.04);
+    min-height: 40px;
+    padding: 4px 8px;
+}
+
+window.csd > headerbar,
+window.csd > .titlebar,
+dialog.csd > headerbar,
+.titlebar:not(headerbar) {
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+window.maximized headerbar,
+window.maximized .titlebar,
+window.tiled headerbar,
+window.tiled .titlebar,
+window.fullscreen headerbar,
+window.fullscreen .titlebar {
+    border-radius: 0;
+}
+
+headerbar:backdrop,
+.titlebar:backdrop {
+    background-color: @kenzora_bg;
+    color: @kenzora_muted;
+    border-bottom-color: rgba(148, 163, 184, 0.08);
+}
+
+/* Window Control Buttons */
+headerbar button.titlebutton,
+.titlebar button.titlebutton {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 2px;
+    margin: 0 2px;
+    border-radius: 9999px;
+    background-color: rgba(148, 163, 184, 0.10);
+    border: none;
+    color: @kenzora_fg;
+    box-shadow: none;
+}
+
+headerbar button.titlebutton:hover,
+.titlebar button.titlebutton:hover {
+    background-color: rgba(56, 189, 248, 0.22);
+    color: #ffffff;
+}
+
+headerbar button.titlebutton.close:hover,
+.titlebar button.titlebutton.close:hover {
+    background-color: #ef4444;
+    color: #ffffff;
+}
+
+headerbar button.titlebutton.close:active,
+.titlebar button.titlebutton.close:active {
+    background-color: #dc2626;
+}
+
+/* Buttons */
+button {
+    background-color: @kenzora_elevated;
+    background-image: none;
+    color: @kenzora_fg;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 8px;
+    padding: 6px 12px;
+    box-shadow: none;
+    transition: all 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+button:hover {
+    background-color: #2b334b;
+    border-color: rgba(148, 163, 184, 0.28);
+}
+
+button:active,
+button:checked {
+    background-color: rgba(99, 102, 241, 0.28);
+    border-color: @kenzora_accent;
+    color: #ffffff;
+}
+
+button:disabled {
+    background-color: @insensitive_bg_color;
+    color: @insensitive_fg_color;
+    border-color: rgba(148, 163, 184, 0.08);
+}
+
+button.flat {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+button.flat:hover {
+    background-color: rgba(148, 163, 184, 0.14);
+}
+
+button.flat:checked,
+button.flat:active {
+    background-color: rgba(99, 102, 241, 0.24);
+    color: #ffffff;
+}
+
+button.suggested-action {
+    background-color: @kenzora_accent;
+    border-color: @kenzora_accent;
+    color: #ffffff;
+}
+
+button.suggested-action:hover {
+    background-color: @kenzora_accent_hover;
+    border-color: @kenzora_accent_hover;
+}
+
+button.suggested-action:active {
+    background-color: @kenzora_accent_active;
+}
+
+button.destructive-action {
+    background-color: #ef4444;
+    border-color: #ef4444;
+    color: #ffffff;
+}
+
+button.destructive-action:hover {
+    background-color: #f87171;
+    border-color: #f87171;
+}
+
+/* Entries & Inputs */
+entry,
+spinbutton {
+    background-color: @kenzora_deep;
+    background-image: none;
+    color: @kenzora_fg;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 8px;
+    padding: 6px 10px;
+    caret-color: @kenzora_cyan;
+    box-shadow: none;
+}
+
+entry:focus,
+spinbutton:focus-within {
+    border-color: @kenzora_accent;
+    box-shadow: 0 0 0 1px @kenzora_accent;
+}
+
+entry selection {
+    background-color: @kenzora_accent;
+    color: #ffffff;
+}
+
+combobox button.combo {
+    border-radius: 8px;
+}
+
+/* Checkboxes, Radios & Switches */
+checkbutton check,
+radiobutton radio {
+    background-color: @kenzora_deep;
+    background-image: none;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #ffffff;
+}
+
+checkbutton check {
+    border-radius: 5px;
+}
+
+radiobutton radio {
+    border-radius: 9999px;
+}
+
+checkbutton check:checked,
+checkbutton check:indeterminate,
+radiobutton radio:checked {
+    background-color: @kenzora_accent;
+    border-color: @kenzora_accent;
+    color: #ffffff;
+}
+
+switch {
+    background-color: @kenzora_elevated;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9999px;
+    min-width: 44px;
+    min-height: 24px;
+}
+
+switch:checked {
+    background-color: @kenzora_accent;
+    border-color: @kenzora_accent;
+}
+
+switch slider {
+    background-color: #e2e8f0;
+    border-radius: 9999px;
+    min-width: 18px;
+    min-height: 18px;
+    margin: 2px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* Scales & Progress Bars */
+scale trough {
+    background-color: @kenzora_elevated;
+    border-radius: 9999px;
+    min-height: 6px;
+    min-width: 6px;
+    border: none;
+}
+
+scale highlight {
+    background-color: @kenzora_accent;
+    border-radius: 9999px;
+}
+
+scale slider {
+    background-color: @kenzora_cyan;
+    border: 2px solid #ffffff;
+    border-radius: 9999px;
+    min-width: 16px;
+    min-height: 16px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+progressbar trough,
+levelbar trough {
+    background-color: @kenzora_elevated;
+    border-radius: 9999px;
+    border: none;
+}
+
+progressbar progress,
+levelbar block.filled {
+    background-color: @kenzora_accent;
+    border-radius: 9999px;
+}
+
+/* Notebook Tabs */
+notebook header {
+    background-color: @kenzora_bg;
+    border-color: rgba(148, 163, 184, 0.14);
+}
+
+notebook tab {
+    background-color: transparent;
+    color: @kenzora_muted;
+    border-radius: 8px 8px 0 0;
+    padding: 6px 12px;
+}
+
+notebook tab:hover {
+    background-color: rgba(148, 163, 184, 0.10);
+    color: @kenzora_fg;
+}
+
+notebook tab:checked {
+    background-color: @kenzora_surface;
+    color: @kenzora_fg;
+    box-shadow: inset 0 -2px @kenzora_accent;
+}
+
+/* Lists, Views, Sidebars & Cards */
+.view,
+treeview.view,
+iconview,
+textview text {
+    background-color: @content_view_bg;
+    color: @kenzora_fg;
+}
+
+.view:selected,
+treeview.view:selected,
+iconview:selected {
+    background-color: @kenzora_accent;
+    color: #ffffff;
+}
+
+list,
+listbox {
+    background-color: @kenzora_surface;
+    color: @kenzora_fg;
+    border-radius: 10px;
+}
+
+list row,
+listbox row {
+    border-radius: 8px;
+    margin: 2px 4px;
+    padding: 4px 8px;
+}
+
+list row:hover,
+listbox row:hover {
+    background-color: rgba(148, 163, 184, 0.10);
+}
+
+list row:selected,
+listbox row:selected {
+    background-color: rgba(99, 102, 241, 0.30);
+    color: #ffffff;
+}
+
+placessidebar,
+stacksidebar,
+.sidebar {
+    background-color: #161b28;
+    color: @kenzora_fg;
+    border-right: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+placessidebar row,
+stacksidebar row {
+    border-radius: 8px;
+    margin: 2px 6px;
+}
+
+placessidebar row:selected,
+stacksidebar row:selected {
+    background-color: rgba(99, 102, 241, 0.25);
+    color: #ffffff;
+}
+
+/* Menus & Popovers (12px Rounded Corners) */
+menu,
+.menu,
+.context-menu {
+    background-color: @kenzora_surface;
+    color: @kenzora_fg;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+menu menuitem,
+.menu menuitem,
+.context-menu menuitem {
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin: 1px 0;
+}
+
+menu menuitem:hover,
+.menu menuitem:hover,
+.context-menu menuitem:hover {
+    background-color: @kenzora_accent;
+    color: #ffffff;
+}
+
+menu separator,
+.menu separator {
+    background-color: rgba(148, 163, 184, 0.14);
+    margin: 4px 8px;
+}
+
+popover.background,
+popover {
+    background-color: @kenzora_surface;
+    color: @kenzora_fg;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    padding: 6px;
+}
+
+popover.background modelbutton,
+popover modelbutton {
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+
+popover.background modelbutton:hover,
+popover modelbutton:hover {
+    background-color: rgba(99, 102, 241, 0.24);
+    color: #ffffff;
+}
+
+tooltip.background,
+tooltip {
+    background-color: @kenzora_surface;
+    color: @kenzora_fg;
+    border: 1px solid rgba(56, 189, 248, 0.30);
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.50);
+}
+
+/* Actionbar, Searchbar, Infobar, Calendar */
+actionbar > revealer > box,
+searchbar > revealer > box {
+    background-color: @kenzora_surface;
+    border-color: rgba(148, 163, 184, 0.14);
+}
+
+infobar.info > revealer > box {
+    background-color: rgba(56, 189, 248, 0.16);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.30);
+}
+
+calendar {
+    background-color: @kenzora_surface;
+    color: @kenzora_fg;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 10px;
+    padding: 4px;
+}
+
+calendar:selected {
+    background-color: @kenzora_accent;
+    color: #ffffff;
+    border-radius: 9999px;
+}
+
+/* Scrollbars */
+scrollbar {
+    background-color: transparent;
+    border: none;
+}
+
+scrollbar slider {
+    background-color: rgba(148, 163, 184, 0.28);
+    border-radius: 9999px;
+    min-width: 6px;
+    min-height: 6px;
+    margin: 2px;
+}
+
+scrollbar slider:hover {
+    background-color: rgba(56, 189, 248, 0.55);
+}
+
+scrollbar slider:active {
+    background-color: @kenzora_accent;
+}
+
+/* =========================================================================
+ * Budgie Desktop — Top Bar, Floating Bottom Dock, Raven & Popovers
+ * ========================================================================= */
+
+.budgie-container {
+    background-color: transparent;
+}
+
+.budgie-panel {
+    background-color: rgba(18, 21, 30, 0.86);
+    color: @kenzora_fg;
+    border: none;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    padding: 0 6px;
+}
+
+.budgie-panel.transparent {
+    background-color: rgba(18, 21, 30, 0.62);
+}
+
+.budgie-panel.top {
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.budgie-panel.bottom {
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+/* Floating Bottom Dock Mode */
+.budgie-container.dock-mode,
+.budgie-panel.dock-mode,
+.budgie-panel.bottom.dock-mode {
+    background-color: rgba(26, 31, 46, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 14px;
+    margin: 4px 10px 8px 10px;
+    padding: 4px 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.60), inset 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.budgie-panel.dock-mode.transparent {
+    background-color: rgba(26, 31, 46, 0.72);
+}
+
+.budgie-panel button,
+.budgie-panel button.flat {
+    background-color: transparent;
+    border: none;
+    border-radius: 8px;
+    color: @kenzora_fg;
+    padding: 2px 6px;
+}
+
+.budgie-panel button:hover,
+.budgie-panel button.flat:hover {
+    background-color: rgba(148, 163, 184, 0.16);
+}
+
+.budgie-panel button:checked,
+.budgie-panel button:active {
+    background-color: rgba(99, 102, 241, 0.28);
+    color: #ffffff;
+}
+
+/* IconTasklist & Dock Launchers */
+.budgie-panel button.launcher,
+.budgie-panel .icon-tasklist button,
+.budgie-panel .budgie-tasklist-button {
+    border-radius: 10px;
+    padding: 4px 6px;
+    margin: 2px 3px;
+    border-bottom: 2px solid transparent;
+}
+
+.budgie-panel button.launcher:hover,
+.budgie-panel .icon-tasklist button:hover {
+    background-color: rgba(99, 102, 241, 0.20);
+}
+
+.budgie-panel button.launcher.running,
+.budgie-panel .icon-tasklist button.running {
+    background-color: rgba(148, 163, 184, 0.12);
+    border-bottom: 2px solid @kenzora_cyan;
+}
+
+.budgie-panel button.launcher.running.active,
+.budgie-panel .icon-tasklist button.running.active,
+.budgie-panel button.launcher:checked {
+    background-color: rgba(99, 102, 241, 0.30);
+    border-bottom: 2px solid @kenzora_accent;
+}
+
+/* Workspace Switcher */
+.budgie-panel .workspace-switcher {
+    padding: 2px 4px;
+}
+
+.budgie-panel .workspace-item {
+    background-color: rgba(18, 21, 30, 0.70);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 8px;
+    margin: 2px;
+}
+
+.budgie-panel .workspace-item.current-workspace {
+    background-color: rgba(99, 102, 241, 0.34);
+    border-color: @kenzora_accent;
+}
+
+/* Budgie Popovers & App Menu */
+.budgie-popover,
+.budgie-menu {
+    background-color: @kenzora_surface;
+    color: @kenzora_fg;
+    border: 1px solid rgba(148, 163, 184, 0.20);
+    border-radius: 12px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.60);
+}
+
+.budgie-popover > border {
+    border: none;
+    border-radius: 12px;
+}
+
+.budgie-menu .categories button {
+    border-radius: 8px;
+    margin: 1px 4px;
+}
+
+.budgie-menu .categories button:checked {
+    background-color: rgba(99, 102, 241, 0.30);
+    color: #ffffff;
+}
+
+/* Raven Sidebar */
+.raven {
+    background-color: rgba(18, 21, 30, 0.94);
+    color: @kenzora_fg;
+    border-left: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.raven-header {
+    background-color: @kenzora_surface;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.raven-background,
+.raven-mpris,
+.raven-notifications-view,
+.raven-widget {
+    background-color: @kenzora_surface;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 12px;
+}
+
+/* Budgie OSD, Alt-Tab Switcher, Session & Polkit Dialogs */
+.budgie-osd-window,
+.budgie-switcher-window,
+.budgie-session-dialog,
+.budgie-polkit-dialog,
+.budgie-notification-window {
+    background-color: rgba(26, 31, 46, 0.94);
+    color: @kenzora_fg;
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+.drop-shadow {
+    background-color: transparent;
+}
+
+/* LightDM Slick Greeter Compatibility */
+.lightdm,
+#panel_window,
+#login_window {
+    background-color: rgba(18, 21, 30, 0.88);
+    color: @kenzora_fg;
+}

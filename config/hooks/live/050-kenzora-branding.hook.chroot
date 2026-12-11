@@ -63,11 +63,15 @@ BRANDING_ASSETS=(
     "/usr/share/backgrounds/kenzora/kenzora-13-default.svg"
     "/usr/share/backgrounds/kenzora/kenzora-13-default.png"
     "/usr/share/icons/hicolor/scalable/apps/kenzora-logo.svg"
+    "/usr/share/themes/Kenzora-Dark/index.theme"
+    "/usr/share/themes/Kenzora-Dark/gtk-3.0/gtk.css"
+    "/usr/share/themes/Kenzora-Dark/gtk-4.0/gtk.css"
     "/etc/lightdm/slick-greeter.conf"
     "/etc/dconf/profile/user"
     "/etc/dconf/db/local.d/00-kenzora-budgie"
     "/etc/skel/.config/gtk-3.0/settings.ini"
     "/etc/skel/.config/gtk-4.0/settings.ini"
+    "/etc/skel/.config/fastfetch/config.jsonc"
 )
 
 for asset in "${BRANDING_ASSETS[@]}"; do
@@ -77,7 +81,20 @@ for asset in "${BRANDING_ASSETS[@]}"; do
     fi
     chmod 0644 "$asset"
 done
-log "Duvar kağıdı, amblem, Slick Greeter, dconf ve GTK varsayılan dosyaları doğrulandı."
+
+GTK4_SYMLINKS=(
+    "/etc/skel/.config/gtk-4.0/gtk.css"
+    "/etc/skel/.config/gtk-4.0/gtk-dark.css"
+    "/etc/skel/.config/gtk-4.0/assets"
+)
+
+for link in "${GTK4_SYMLINKS[@]}"; do
+    if [[ ! -L "$link" || ! -e "$link" ]]; then
+        log "HATA: Geçerli GTK4 tema sembolik bağlantısı eksik veya bozuk: $link" >&2
+        exit 1
+    fi
+done
+log "Duvar kağıdı, amblem, Kenzora-Dark teması, Slick Greeter, dconf, fastfetch ve GTK4 bağlantıları doğrulandı."
 
 if ! command -v dconf >/dev/null 2>&1; then
     log "HATA: dconf komutu bulunamadı (dconf-cli paketini doğrulayın)!" >&2

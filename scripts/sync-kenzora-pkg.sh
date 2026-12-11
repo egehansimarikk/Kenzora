@@ -69,10 +69,12 @@ main() {
 
     # Görsel marka & masaüstü varsayılanları
     copy_dir "usr/share/backgrounds/kenzora"
+    copy_dir "usr/share/themes/Kenzora-Dark"
     copy_file "usr/share/icons/hicolor/scalable/apps/kenzora-logo.svg"
     copy_file "etc/dconf/profile/user"
     copy_file "etc/dconf/db/local.d/00-kenzora-budgie"
     copy_file "etc/lightdm/slick-greeter.conf"
+    copy_dir "etc/skel/.config"
 
     # Oyun & çekirdek iyileştirmeleri
     copy_file "etc/sysctl.d/99-kenzora-gaming.conf"
@@ -102,8 +104,8 @@ main() {
     chmod 0644 "${PKG_ROOT}/DEBIAN/control"
 
     local synced_count
-    synced_count="$(find "${PKG_ROOT}/etc" "${PKG_ROOT}/usr" -type f | wc -l | tr -d '[:space:]')"
-    log_info "Senkronizasyon tamamlandı: toplam ${synced_count} dosya packages/kenzora-system/ içine kopyalandı."
+    synced_count="$(find "${PKG_ROOT}/etc" "${PKG_ROOT}/usr" \( -type f -o -type l \) | wc -l | tr -d '[:space:]')"
+    log_info "Senkronizasyon tamamlandı: toplam ${synced_count} dosya ve bağlantı packages/kenzora-system/ içine kopyalandı."
 }
 
 main "$@"

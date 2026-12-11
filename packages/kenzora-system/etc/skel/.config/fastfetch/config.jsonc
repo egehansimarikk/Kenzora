@@ -1,0 +1,113 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": {
+    "type": "auto",
+    "padding": {
+      "top": 1,
+      "left": 2,
+      "right": 3
+    }
+  },
+  "display": {
+    "separator": " ▸ ",
+    "key": {
+      "width": 13,
+      "type": "string"
+    },
+    "color": {
+      "keys": "bright_blue",
+      "title": "bright_cyan"
+    }
+  },
+  "modules": [
+    {
+      "type": "custom",
+      "format": "{#bright_blue}╭──────────────────────────────────────────────╮{#}"
+    },
+    {
+      "type": "title",
+      "format": "{#bright_blue}│{#}  {#bright_cyan}◆ Kenzora 13{#}  {#bright_black}•{#}  {user-name-colored}@{host-name-colored}"
+    },
+    {
+      "type": "custom",
+      "format": "{#bright_blue}├──────────────────────────────────────────────┤{#}"
+    },
+    {
+      "type": "os",
+      "key": "│ ◆ OS"
+    },
+    {
+      "type": "kernel",
+      "key": "│ ◆ Kernel"
+    },
+    {
+      "type": "uptime",
+      "key": "│ ◆ Uptime"
+    },
+    {
+      "type": "packages",
+      "key": "│ ◆ Packages"
+    },
+    {
+      "type": "shell",
+      "key": "│ ◆ Shell"
+    },
+    {
+      "type": "custom",
+      "format": "{#bright_blue}├──────────────────────────────────────────────┤{#}"
+    },
+    {
+      "type": "de",
+      "key": "│ ◆ Desktop"
+    },
+    {
+      "type": "wm",
+      "key": "│ ◆ WM"
+    },
+    {
+      "type": "theme",
+      "key": "│ ◆ Theme"
+    },
+    {
+      "type": "icons",
+      "key": "│ ◆ Icons"
+    },
+    {
+      "type": "terminal",
+      "key": "│ ◆ Terminal"
+    },
+    {
+      "type": "terminalfont",
+      "key": "│ ◆ Font"
+    },
+    {
+      "type": "custom",
+      "format": "{#bright_blue}├──────────────────────────────────────────────┤{#}"
+    },
+    {
+      "type": "cpu",
+      "key": "│ ◆ CPU"
+    },
+    {
+      "type": "gpu",
+      "key": "│ ◆ GPU"
+    },
+    {
+      "type": "memory",
+      "key": "│ ◆ Memory"
+    },
+    {
+      "type": "disk",
+      "key": "│ ◆ Disk"
+    },
+    {
+      "type": "custom",
+      "format": "{#bright_blue}╰──────────────────────────────────────────────╯{#}"
+    },
+    "break",
+    {
+      "type": "colors",
+      "symbol": "circle"
+    }
+  ]
+}

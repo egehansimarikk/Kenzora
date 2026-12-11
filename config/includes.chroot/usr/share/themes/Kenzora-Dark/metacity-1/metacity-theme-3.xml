@@ -1,0 +1,137 @@
+<?xml version="1.0"?>
+<metacity_theme>
+  <info>
+    <name>Kenzora-Dark</name>
+    <author>Kenzora Project</author>
+    <copyright>GPL-3.0</copyright>
+    <date>2026</date>
+    <description>Modern rounded dark theme for Kenzora 13</description>
+  </info>
+
+  <frame_geometry name="normal" rounded_top_left="true" rounded_top_right="true" rounded_bottom_left="false" rounded_bottom_right="false">
+    <distance name="left_width" value="1"/>
+    <distance name="right_width" value="1"/>
+    <distance name="bottom_height" value="1"/>
+    <distance name="left_titlebar_edge" value="8"/>
+    <distance name="right_titlebar_edge" value="8"/>
+    <distance name="title_vertical_pad" value="8"/>
+    <distance name="button_width" value="22"/>
+    <distance name="button_height" value="22"/>
+    <border name="title_border" left="6" right="6" top="4" bottom="4"/>
+    <border name="button_border" left="2" right="2" top="2" bottom="2"/>
+  </frame_geometry>
+
+  <frame_geometry name="maximized" parent="normal" rounded_top_left="false" rounded_top_right="false">
+    <distance name="left_width" value="0"/>
+    <distance name="right_width" value="0"/>
+    <distance name="bottom_height" value="0"/>
+  </frame_geometry>
+
+  <frame_geometry name="border" has_title="false">
+    <distance name="left_width" value="1"/>
+    <distance name="right_width" value="1"/>
+    <distance name="bottom_height" value="1"/>
+    <distance name="left_titlebar_edge" value="0"/>
+    <distance name="right_titlebar_edge" value="0"/>
+    <distance name="title_vertical_pad" value="0"/>
+    <distance name="button_width" value="0"/>
+    <distance name="button_height" value="0"/>
+    <border name="title_border" left="0" right="0" top="0" bottom="0"/>
+    <border name="button_border" left="0" right="0" top="0" bottom="0"/>
+  </frame_geometry>
+
+  <draw_ops name="bg_focused">
+    <rectangle color="#1a1f2e" x="0" y="0" width="width" height="height" filled="true"/>
+    <line color="#2b334b" x1="0" y1="height-1" x2="width" y2="height-1"/>
+  </draw_ops>
+
+  <draw_ops name="bg_unfocused">
+    <rectangle color="#12151e" x="0" y="0" width="width" height="height" filled="true"/>
+    <line color="#22283c" x1="0" y1="height-1" x2="width" y2="height-1"/>
+  </draw_ops>
+
+  <draw_ops name="title_focused">
+    <title color="#e2e8f0" x="4" y="(height - title_height) / 2"/>
+  </draw_ops>
+
+  <draw_ops name="title_unfocused">
+    <title color="#94a3b8" x="4" y="(height - title_height) / 2"/>
+  </draw_ops>
+
+  <draw_ops name="btn_close_normal">
+    <arc color="#2b334b" x="2" y="2" width="width-4" height="height-4" start_angle="0" extent_angle="360" filled="true"/>
+    <line color="#e2e8f0" x1="7" y1="7" x2="width-7" y2="height-7" width="1.5"/>
+    <line color="#e2e8f0" x1="width-7" y1="7" x2="7" y2="height-7" width="1.5"/>
+  </draw_ops>
+
+  <draw_ops name="btn_close_prelight">
+    <arc color="#ef4444" x="2" y="2" width="width-4" height="height-4" start_angle="0" extent_angle="360" filled="true"/>
+    <line color="#ffffff" x1="7" y1="7" x2="width-7" y2="height-7" width="1.5"/>
+    <line color="#ffffff" x1="width-7" y1="7" x2="7" y2="height-7" width="1.5"/>
+  </draw_ops>
+
+  <draw_ops name="btn_max_normal">
+    <arc color="#2b334b" x="2" y="2" width="width-4" height="height-4" start_angle="0" extent_angle="360" filled="true"/>
+    <rectangle color="#e2e8f0" x="7" y="7" width="width-14" height="height-14" filled="false"/>
+  </draw_ops>
+
+  <draw_ops name="btn_max_prelight">
+    <arc color="#6366f1" x="2" y="2" width="width-4" height="height-4" start_angle="0" extent_angle="360" filled="true"/>
+    <rectangle color="#ffffff" x="7" y="7" width="width-14" height="height-14" filled="false"/>
+  </draw_ops>
+
+  <draw_ops name="btn_min_normal">
+    <arc color="#2b334b" x="2" y="2" width="width-4" height="height-4" start_angle="0" extent_angle="360" filled="true"/>
+    <line color="#e2e8f0" x1="7" y1="height/2" x2="width-7" y2="height/2" width="1.5"/>
+  </draw_ops>
+
+  <draw_ops name="btn_min_prelight">
+    <arc color="#38bdf8" x="2" y="2" width="width-4" height="height-4" start_angle="0" extent_angle="360" filled="true"/>
+    <line color="#ffffff" x1="7" y1="height/2" x2="width-7" y2="height/2" width="1.5"/>
+  </draw_ops>
+
+  <draw_ops name="frame_border">
+    <rectangle color="#2b334b" x="0" y="0" width="width" height="height" filled="false"/>
+  </draw_ops>
+
+  <frame_style name="normal_focused" geometry="normal">
+    <piece position="entire_background" draw_ops="frame_border"/>
+    <piece position="titlebar" draw_ops="bg_focused"/>
+    <piece position="title" draw_ops="title_focused"/>
+    <button function="close" state="normal" draw_ops="btn_close_normal"/>
+    <button function="close" state="prelight" draw_ops="btn_close_prelight"/>
+    <button function="close" state="pressed" draw_ops="btn_close_prelight"/>
+    <button function="maximize" state="normal" draw_ops="btn_max_normal"/>
+    <button function="maximize" state="prelight" draw_ops="btn_max_prelight"/>
+    <button function="maximize" state="pressed" draw_ops="btn_max_prelight"/>
+    <button function="minimize" state="normal" draw_ops="btn_min_normal"/>
+    <button function="minimize" state="prelight" draw_ops="btn_min_prelight"/>
+    <button function="minimize" state="pressed" draw_ops="btn_min_prelight"/>
+  </frame_style>
+
+  <frame_style name="normal_unfocused" geometry="normal" parent="normal_focused">
+    <piece position="titlebar" draw_ops="bg_unfocused"/>
+    <piece position="title" draw_ops="title_unfocused"/>
+  </frame_style>
+
+  <frame_style name="maximized_focused" geometry="maximized" parent="normal_focused"/>
+  <frame_style name="maximized_unfocused" geometry="maximized" parent="normal_unfocused"/>
+
+  <frame_style_set name="normal">
+    <frame focus="yes" state="normal" resize="both" style="normal_focused"/>
+    <frame focus="no" state="normal" resize="both" style="normal_unfocused"/>
+    <frame focus="yes" state="maximized" style="maximized_focused"/>
+    <frame focus="no" state="maximized" style="maximized_unfocused"/>
+    <frame focus="yes" state="shaded" style="normal_focused"/>
+    <frame focus="no" state="shaded" style="normal_unfocused"/>
+    <frame focus="yes" state="maximized_and_shaded" style="maximized_focused"/>
+    <frame focus="no" state="maximized_and_shaded" style="maximized_unfocused"/>
+  </frame_style_set>
+
+  <window type="normal" style_set="normal"/>
+  <window type="dialog" style_set="normal"/>
+  <window type="modal_dialog" style_set="normal"/>
+  <window type="utility" style_set="normal"/>
+  <window type="menu" style_set="normal"/>
+  <window type="border" style_set="normal"/>
+</metacity_theme>

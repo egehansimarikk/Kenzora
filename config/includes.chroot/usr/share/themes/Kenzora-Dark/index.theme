@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Kenzora-Dark
+Comment=Modern rounded dark indigo theme for Kenzora 13 (GTK3, GTK4/Libadwaita, Budgie, Cinnamon)
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Kenzora-Dark
+MetacityTheme=Kenzora-Dark
+IconTheme=Papirus-Dark
+CursorTheme=Bibata-Modern-Classic
+ButtonLayout=:minimize,maximize,close

@@ -1,0 +1,257 @@
+/*
+ * Kenzora-Dark — Modern Rounded GTK 4.0 & Libadwaita Theme
+ * Palette:
+ *   Background: #12151e | Surface: #1a1f2e | View: #151926
+ *   Accent:     #6366f1 | Cyan:    #38bdf8 | Text: #e2e8f0
+ */
+
+/* Libadwaita Named Color Definitions */
+@define-color accent_bg_color #6366f1;
+@define-color accent_fg_color #ffffff;
+@define-color accent_color #38bdf8;
+
+@define-color destructive_bg_color #ef4444;
+@define-color destructive_fg_color #ffffff;
+@define-color destructive_color #f87171;
+
+@define-color success_bg_color #22c55e;
+@define-color success_fg_color #ffffff;
+@define-color success_color #4ade80;
+
+@define-color warning_bg_color #f59e0b;
+@define-color warning_fg_color #12151e;
+@define-color warning_color #fbbf24;
+
+@define-color error_bg_color #ef4444;
+@define-color error_fg_color #ffffff;
+@define-color error_color #f87171;
+
+@define-color window_bg_color #12151e;
+@define-color window_fg_color #e2e8f0;
+
+@define-color view_bg_color #151926;
+@define-color view_fg_color #e2e8f0;
+
+@define-color headerbar_bg_color #1a1f2e;
+@define-color headerbar_fg_color #e2e8f0;
+@define-color headerbar_border_color rgba(148, 163, 184, 0.16);
+@define-color headerbar_backdrop_color #12151e;
+@define-color headerbar_shade_color rgba(0, 0, 0, 0.38);
+@define-color headerbar_darker_shade_color rgba(0, 0, 0, 0.55);
+
+@define-color sidebar_bg_color #161b28;
+@define-color sidebar_fg_color #e2e8f0;
+@define-color sidebar_backdrop_color #12151e;
+@define-color sidebar_shade_color rgba(0, 0, 0, 0.30);
+@define-color sidebar_border_color rgba(148, 163, 184, 0.12);
+
+@define-color secondary_sidebar_bg_color #141824;
+@define-color secondary_sidebar_fg_color #cbd5e1;
+@define-color secondary_sidebar_backdrop_color #12151e;
+@define-color secondary_sidebar_shade_color rgba(0, 0, 0, 0.28);
+
+@define-color card_bg_color #1a1f2e;
+@define-color card_fg_color #e2e8f0;
+@define-color card_shade_color rgba(0, 0, 0, 0.36);
+
+@define-color dialog_bg_color #1a1f2e;
+@define-color dialog_fg_color #e2e8f0;
+
+@define-color popover_bg_color #1a1f2e;
+@define-color popover_fg_color #e2e8f0;
+@define-color popover_shade_color rgba(0, 0, 0, 0.40);
+
+@define-color thumbnail_bg_color #1e2436;
+@define-color thumbnail_fg_color #e2e8f0;
+
+@define-color shade_color rgba(0, 0, 0, 0.38);
+@define-color scrollbar_outline_color rgba(18, 21, 30, 0.65);
+
+/* Libadwaita 1.6+ CSS Custom Properties */
+:root {
+    --accent-bg-color: #6366f1;
+    --accent-fg-color: #ffffff;
+    --accent-color: #38bdf8;
+    --destructive-bg-color: #ef4444;
+    --destructive-fg-color: #ffffff;
+    --destructive-color: #f87171;
+    --success-bg-color: #22c55e;
+    --success-fg-color: #ffffff;
+    --success-color: #4ade80;
+    --warning-bg-color: #f59e0b;
+    --warning-fg-color: #12151e;
+    --warning-color: #fbbf24;
+    --error-bg-color: #ef4444;
+    --error-fg-color: #ffffff;
+    --error-color: #f87171;
+    --window-bg-color: #12151e;
+    --window-fg-color: #e2e8f0;
+    --view-bg-color: #151926;
+    --view-fg-color: #e2e8f0;
+    --headerbar-bg-color: #1a1f2e;
+    --headerbar-fg-color: #e2e8f0;
+    --headerbar-border-color: rgba(148, 163, 184, 0.16);
+    --headerbar-backdrop-color: #12151e;
+    --headerbar-shade-color: rgba(0, 0, 0, 0.38);
+    --headerbar-darker-shade-color: rgba(0, 0, 0, 0.55);
+    --sidebar-bg-color: #161b28;
+    --sidebar-fg-color: #e2e8f0;
+    --sidebar-backdrop-color: #12151e;
+    --sidebar-shade-color: rgba(0, 0, 0, 0.30);
+    --sidebar-border-color: rgba(148, 163, 184, 0.12);
+    --secondary-sidebar-bg-color: #141824;
+    --secondary-sidebar-fg-color: #cbd5e1;
+    --secondary-sidebar-backdrop-color: #12151e;
+    --secondary-sidebar-shade-color: rgba(0, 0, 0, 0.28);
+    --card-bg-color: #1a1f2e;
+    --card-fg-color: #e2e8f0;
+    --card-shade-color: rgba(0, 0, 0, 0.36);
+    --dialog-bg-color: #1a1f2e;
+    --dialog-fg-color: #e2e8f0;
+    --popover-bg-color: #1a1f2e;
+    --popover-fg-color: #e2e8f0;
+    --popover-shade-color: rgba(0, 0, 0, 0.40);
+    --thumbnail-bg-color: #1e2436;
+    --thumbnail-fg-color: #e2e8f0;
+    --shade-color: rgba(0, 0, 0, 0.38);
+    --window-radius: 12px;
+}
+
+/* Rounded Window & CSD Shell */
+window.csd {
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background-color: var(--window-bg-color);
+    color: var(--window-fg-color);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+window.csd.maximized,
+window.csd.tiled,
+window.csd.fullscreen {
+    border-radius: 0;
+    border-width: 0;
+    box-shadow: none;
+}
+
+headerbar {
+    background-color: var(--headerbar-bg-color);
+    color: var(--headerbar-fg-color);
+}
+
+headerbar:backdrop {
+    background-color: var(--headerbar-backdrop-color);
+}
+
+windowcontrols button {
+    border-radius: 9999px;
+}
+
+windowcontrols button.close:hover {
+    background-color: #ef4444;
+    color: #ffffff;
+}
+
+/* Popovers, Menus & Tooltips */
+popover > contents {
+    background-color: var(--popover-bg-color);
+    color: var(--popover-fg-color);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+popover modelbutton {
+    border-radius: 8px;
+}
+
+popover modelbutton:hover {
+    background-color: rgba(99, 102, 241, 0.24);
+}
+
+tooltip.background,
+tooltip {
+    background-color: #1a1f2e;
+    color: #e2e8f0;
+    border: 1px solid rgba(56, 189, 248, 0.30);
+    border-radius: 8px;
+}
+
+/* Cards, Boxed Lists & Sidebars */
+.card,
+.boxed-list {
+    background-color: var(--card-bg-color);
+    color: var(--card-fg-color);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 12px;
+}
+
+.navigation-sidebar row {
+    border-radius: 8px;
+    margin: 2px 6px;
+}
+
+.navigation-sidebar row:selected {
+    background-color: rgba(99, 102, 241, 0.28);
+    color: #ffffff;
+}
+
+/* Buttons, Entries, Switches & Scales */
+button {
+    border-radius: 8px;
+}
+
+button.suggested-action {
+    background-color: #6366f1;
+    color: #ffffff;
+}
+
+button.suggested-action:hover {
+    background-color: #7679f5;
+}
+
+entry {
+    background-color: #0d1017;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 8px;
+}
+
+entry:focus-within {
+    border-color: #6366f1;
+    outline-color: rgba(99, 102, 241, 0.45);
+}
+
+switch {
+    border-radius: 9999px;
+}
+
+switch:checked {
+    background-color: #6366f1;
+}
+
+switch > slider {
+    border-radius: 9999px;
+}
+
+scale > trough > highlight {
+    background-color: #6366f1;
+    border-radius: 9999px;
+}
+
+scale > trough > slider {
+    background-color: #38bdf8;
+    border-radius: 9999px;
+}
+
+/* Scrollbars */
+scrollbar > range > trough > slider {
+    background-color: rgba(148, 163, 184, 0.28);
+    border-radius: 9999px;
+    min-width: 6px;
+    min-height: 6px;
+}
+
+scrollbar > range > trough > slider:hover {
+    background-color: rgba(56, 189, 248, 0.55);
+}

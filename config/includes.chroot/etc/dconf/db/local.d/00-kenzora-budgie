@@ -1,5 +1,5 @@
 [org/gnome/desktop/interface]
-gtk-theme='Arc-Dark'
+gtk-theme='Kenzora-Dark'
 icon-theme='Papirus-Dark'
 cursor-theme='Bibata-Modern-Classic'
 color-scheme='prefer-dark'
@@ -8,7 +8,7 @@ document-font-name='Inter 10'
 monospace-font-name='JetBrains Mono 10'
 
 [org/gnome/desktop/wm/preferences]
-theme='Arc-Dark'
+theme='Kenzora-Dark'
 titlebar-font='Inter Bold 10'
 button-layout=':minimize,maximize,close'
 
@@ -21,9 +21,83 @@ picture-options='zoom'
 picture-uri='file:///usr/share/backgrounds/kenzora/kenzora-13-default.svg'
 picture-options='zoom'
 
+# Budgie Panel: iki panelli modern düzen (İnce Üst Durum Çubuğu + Alt Yüzen Dock)
+# Not: com.solus-project.budgie-panel.panel şemasında şeffaflık anahtarı `transparency` olarak adlandırılır.
 [com/solus-project/budgie-panel]
 builtin-theme=false
 dark-theme=true
+migration-level=1
+panels=['11111111-1111-4111-8111-000000000001', '11111111-1111-4111-8111-000000000002']
+
+# Üst Durum Çubuğu (Top Panel): 28px ince, dinamik yarı saydam, gölgeli
+[com/solus-project/budgie-panel/panels/{11111111-1111-4111-8111-000000000001}]
+location='top'
+size=28
+dock-mode=false
+autohide='none'
+transparency='dynamic'
+enable-shadow=true
+applets=['22222222-2222-4222-8222-000000000001', '22222222-2222-4222-8222-000000000002', '22222222-2222-4222-8222-000000000003', '22222222-2222-4222-8222-000000000004', '22222222-2222-4222-8222-000000000005']
+
+# Alt Yüzen Dock (Bottom Dock): 44px ikon boyutu, dock-mode, akıllı gizleme
+[com/solus-project/budgie-panel/panels/{11111111-1111-4111-8111-000000000002}]
+location='bottom'
+size=44
+dock-mode=true
+autohide='intelligent'
+transparency='dynamic'
+enable-shadow=true
+applets=['22222222-2222-4222-8222-000000000006', '22222222-2222-4222-8222-000000000007']
+
+# Üst Panel Applet Yerleşimi
+[com/solus-project/budgie-panel/applets/{22222222-2222-4222-8222-000000000001}]
+alignment='start'
+name='Budgie Menu'
+position=0
+
+[com/solus-project/budgie-panel/applets/{22222222-2222-4222-8222-000000000002}]
+alignment='center'
+name='Clock'
+position=0
+
+[com/solus-project/budgie-panel/applets/{22222222-2222-4222-8222-000000000003}]
+alignment='end'
+name='System Tray'
+position=0
+
+[com/solus-project/budgie-panel/applets/{22222222-2222-4222-8222-000000000004}]
+alignment='end'
+name='Status Indicator'
+position=1
+
+[com/solus-project/budgie-panel/applets/{22222222-2222-4222-8222-000000000005}]
+alignment='end'
+name='Raven Trigger'
+position=2
+
+# Alt Yüzen Dock Applet Yerleşimi
+[com/solus-project/budgie-panel/applets/{22222222-2222-4222-8222-000000000006}]
+alignment='center'
+name='Icon Task List'
+position=0
+
+[com/solus-project/budgie-panel/applets/{22222222-2222-4222-8222-000000000007}]
+alignment='center'
+name='Workspace Switcher'
+position=1
+
+# Budgie Menu Örneği: Yalnızca kenzora-logo ikonu (etiket metni kapalı)
+[com/solus-project/budgie-panel/instance/budgie-menu/{22222222-2222-4222-8222-000000000001}]
+enable-menu-label=false
+menu-compact=false
+menu-headers=true
+menu-icon='kenzora-logo'
+
+# IconTasklist Örneği: Firefox, Nautilus, Terminal, Yazılımlar sabitlenmiş
+[com/solus-project/budgie-panel/instance/icon-tasklist/{22222222-2222-4222-8222-000000000006}]
+grouping=true
+only-pinned=false
+pinned-launchers=['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Software.desktop']
 
 [com/solus-project/budgie-raven]
 show-power-strip=true
