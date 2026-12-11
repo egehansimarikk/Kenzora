@@ -1,0 +1,39 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Architectures: amd64
+Codename: trixie
+Components: main
+Date: Fri, 11 Dec 2026 11:26:26 +0000
+Description: Kenzora 13 (Debian trixie) Official APT Repository
+Label: Kenzora 13
+Origin: Kenzora
+Suite: trixie
+MD5Sum:
+ 464b0bbf91a43f152c1b5d71acac44d5             1008 main/binary-amd64/Packages
+ e9881ed084968160e8248164d61e6cdb              660 main/binary-amd64/Packages.gz
+SHA1:
+ 54d1507393f02d79bf4f24ddc3b1c7d3203a1b3b             1008 main/binary-amd64/Packages
+ 1df37cb380fe938431b70e3c3942edb3e37a7974              660 main/binary-amd64/Packages.gz
+SHA256:
+ 3d5f6f1d39d7b52bce487dc8afbee2ef49d1f155443fcfd9e8bb72e70f5bb1cb             1008 main/binary-amd64/Packages
+ d5110734ab38b398aba297504b5e3beff9b82629688a908cc239445f556a673c              660 main/binary-amd64/Packages.gz
+SHA512:
+ 00bb61464cad24f8fac2bec6f6406c37f7c8cd033616a3ebf49a6090b220e4c37604ff03ef82e27f66af964e62fdbb00daa81397a578f3d8b9f4f1b117e8b83f             1008 main/binary-amd64/Packages
+ b0a4ba3d6e02b92eec467f807df880398608e258327b7acccedd2ba06989a8573870d92544388df2582cd93cda78660525a19171122b603e9ca21b238fe87add              660 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEEP3qbEbMdfUdedjWed91uaM9zdFsFAmsb3eIACgkQd91uaM9z
+dFuaSA//XXUNyMbokT1s9mKT4AlxkKkB2Z5FTPlsxkzRPTVUHScxbBoqCWTb+lw/
+DMnDIks3737mLSZVEx8T8THFgMIBeaO5fgoXX66erxLtaee8Yw9iXhVFRSuo8qkc
+8IUm4X4aW8k3byh3yx1F4diV16FhmSd0o77lDFKubdXKO5LTeKfAJHc8j4DMF+Tt
+saxJ0hKV3wx+u2TEOaozLoZi92fsktK9mC2mnJ6y0E4MKmYHYR1gYfQJt6IgK0FZ
+Nv62OxKlpfVWYRuznL7OX42GTuXn7GvnlRtrkgZ5/EkPf9SMBiAEmo0q5+Xynxro
+ykpRDBavD3LH88s2T2tn3zphhrwIhEtYAl08P8A2KUFSUFK4ll11pJgbbjZED0bu
+uP/hwuZ1d+BFvELzm/yxu57gadjt88vZnw8dGwtjJcKK5kVAFoRoHwSwCbZogyvc
+ZvhxgluLmJPNOihKU3flog7VrNM7zjgbyqNE3L5dmlNWUxdn9mcJJyXbNVv+ESKE
+wBN+RGYe2N0tC04Jj9nLe3s0zr98M5PqG/6Go5z3rEu7jnDfX7depeZIrsbj2vqk
+IdQf3CixoCioZA564jAqYU+V/lyWOMetIcpPdJh6SDq/FeR++Cbzo5orXi1dNaFV
+aRpQwoFZwnnaxirTewoBvBvc/EzUbIL/wQPOyXJ/5A+2oIri/48=
+=jzl+
+-----END PGP SIGNATURE-----

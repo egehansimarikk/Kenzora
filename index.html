@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kenzora 13 Official APT Repository</title>
+</head>
+<body>
+  <h1>Kenzora 13 (Debian trixie) Official APT Repository</h1>
+  <p>Suite: <code>trixie</code> | Component: <code>main</code> | Architecture: <code>amd64</code></p>
+  <pre>curl -fsSL https://egehansimarikk.github.io/Kenzora/kenzora-archive-keyring.gpg | sudo tee /usr/share/keyrings/kenzora-archive-keyring.gpg >/dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/kenzora-archive-keyring.gpg] https://egehansimarikk.github.io/Kenzora trixie main" | sudo tee /etc/apt/sources.list.d/kenzora.list
+sudo apt update &amp;&amp; sudo apt install kenzora-system</pre>
+</body>
+</html>

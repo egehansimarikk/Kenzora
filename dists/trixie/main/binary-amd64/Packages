@@ -1,0 +1,19 @@
+Package: kenzora-system
+Version: 13.0.2
+Architecture: all
+Maintainer: Egehan Simarik <egehan@kenzora.local>
+Depends: arc-theme, papirus-icon-theme, bibata-cursor-theme, fonts-inter, fonts-jetbrains-mono, fastfetch, flatpak, dconf-cli
+Filename: pool/main/k/kenzora-system/kenzora-system_13.0.2_all.deb
+Size: 208784
+MD5sum: f6dcf2a8d580d421de7363aaa3f7b0d5
+SHA1: a2596b632f57f9eb8141681b03da17dc328e8b57
+SHA256: 5ee6744358b90c1e14c98eceef89b71eba26c7b14637b18df9a39f4f5e64ba29
+Section: metapackages
+Priority: optional
+Description: Kenzora 13 core system branding, desktop defaults, and hardware tuning
+ Kenzora 13 (Debian 13 trixie + Budgie Desktop) core configuration meta-package.
+ Provides canonical Kenzora visual branding, Kenzora-Dark rounded GTK3/GTK4/Libadwaita
+ theme, modern floating-dock Budgie dconf defaults, Fastfetch styling, wallpapers,
+ LightDM Slick Greeter configuration, PipeWire/WirePlumber audiophile low-latency
+ audio tuning, gaming sysctl parameters, and WebHID / USB DAC udev rules.
+

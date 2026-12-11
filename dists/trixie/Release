@@ -1,0 +1,20 @@
+Architectures: amd64
+Codename: trixie
+Components: main
+Date: Fri, 11 Dec 2026 11:26:26 +0000
+Description: Kenzora 13 (Debian trixie) Official APT Repository
+Label: Kenzora 13
+Origin: Kenzora
+Suite: trixie
+MD5Sum:
+ 464b0bbf91a43f152c1b5d71acac44d5             1008 main/binary-amd64/Packages
+ e9881ed084968160e8248164d61e6cdb              660 main/binary-amd64/Packages.gz
+SHA1:
+ 54d1507393f02d79bf4f24ddc3b1c7d3203a1b3b             1008 main/binary-amd64/Packages
+ 1df37cb380fe938431b70e3c3942edb3e37a7974              660 main/binary-amd64/Packages.gz
+SHA256:
+ 3d5f6f1d39d7b52bce487dc8afbee2ef49d1f155443fcfd9e8bb72e70f5bb1cb             1008 main/binary-amd64/Packages
+ d5110734ab38b398aba297504b5e3beff9b82629688a908cc239445f556a673c              660 main/binary-amd64/Packages.gz
+SHA512:
+ 00bb61464cad24f8fac2bec6f6406c37f7c8cd033616a3ebf49a6090b220e4c37604ff03ef82e27f66af964e62fdbb00daa81397a578f3d8b9f4f1b117e8b83f             1008 main/binary-amd64/Packages
+ b0a4ba3d6e02b92eec467f807df880398608e258327b7acccedd2ba06989a8573870d92544388df2582cd93cda78660525a19171122b603e9ca21b238fe87add              660 main/binary-amd64/Packages.gz
